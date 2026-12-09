@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero IRA Colombia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, presentación: centro de monitoreo epidemiológico, claro para cualquier persona
+   IDEA la consola de una sala de situación: un mapa vivo, una línea de tiempo que se reproduce y una ficha del territorio elegido
+   PICTURE mapa de Colombia 2D o 3D girable, coloreado por la proporción de IRA, con línea de tiempo semanal debajo
+   COLOUR fondo #F8FAFC, paneles #FFFFFF, tinta #0F172A, rampa azul para la proporción, ámbar #B45309 para lo predicho, rojo #B91C1C para alertas, violeta para comparar
+   TYPE Space Grotesk 700 para títulos y cifras, Inter para el texto
+   LAYOUT barra superior con vistas y filtros fijos; mapa grande a la izquierda y ficha + ranking a la derecha; tarjetas por año debajo; en teléfono todo se apila */
+:root{color-scheme:light;--bg:#F8FAFC;--ink:#0F172A;--ink2:#334155;--mut:#475569;--panel:#FFFFFF;--panel2:#F1F5F9;--rule:#CBD5E1;--shade:#EEF2F6;
+--pred:#B45309;--alert:#B91C1C;--acc:#0F766E;--acc2:#115E59;--cmp:#6D28D9;--ok:#15803D;--sel:#EA580C;
+--c0:#DBEAFE;--c1:#A9CCF2;--c2:#6FA7E0;--c3:#3B7FC4;--c4:#1F5A9E;--c5:#0E3A73}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Fira Sans",sans-serif;font-weight:700;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,3.2vw,40px)}
+h2{font-size:clamp(22px,2.4vw,30px)}
+h3{font-size:18px;letter-spacing:-.01em;line-height:1.25}
+p{margin:.4em 0 0;max-width:72ch}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,16px)}
+.band{padding:clamp(18px,2.6vw,36px) 0}
+/* barra superior */
+header.top{position:sticky;top:0;z-index:20;background:#F8FAFCee;backdrop-filter:blur(12px);border-bottom:1px solid var(--rule)}
+.r1{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Fira Sans",sans-serif;font-weight:700;font-size:18px;white-space:nowrap}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--alert);box-shadow:0 0 0 0 #B91C1C88;}
+@keyframes pulse{70%{box-shadow:0 0 0 10px #B91C1C00}100%{box-shadow:0 0 0 0 #B91C1C00}}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{color:var(--mut);text-decoration:none;font-weight:600;padding:8px 14px;min-height:44px;display:inline-flex;align-items:center;border-radius:999px}
+.tabs a:hover{color:var(--ink);background:var(--shade)}
+.tabs a[aria-current]{color:#FFFFFF;background:var(--acc);box-shadow:none}
+.help{margin-left:auto}
+.r2{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:8px 0 12px;border-top:1px solid var(--rule)}
+.fg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fg>.lab{font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+select,button,input[type=search]{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);border:1px solid var(--rule);border-radius:10px;min-height:44px;padding:6px 12px}
+button{cursor:pointer;font-weight:600}
+select:hover,button:hover{border-color:#CBD5E1}
+button[aria-pressed=true]{background:var(--acc);color:#FFFFFF;border-color:var(--acc);box-shadow:none}
+.chip{padding:6px 11px}
+.r2 .chip,.r2 select{min-height:40px;font-size:15px;padding:4px 9px}
+.r2 select{padding-right:26px}
+.q{width:28px;min-height:28px;height:28px;padding:0;border-radius:50%;font-size:14px;color:var(--acc);display:inline-grid;place-items:center}
+.pop{position:absolute;z-index:30;max-width:300px;background:#FFFFFF;border:1px solid var(--acc);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--ink2);box-shadow:0 10px 40px #0F172A22}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.view{display:none}.view.on{display:block}
+/* hallazgo */
+.lead{font-size:17px;color:var(--ink2);margin-top:8px}
+.lead b{color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.kpi{padding:14px 16px;border:1px solid var(--rule);border-radius:14px;background:linear-gradient(160deg,var(--panel2),var(--panel))}
+.kpi b{display:block;font-family:"Fira Sans",sans-serif;font-size:clamp(20px,2.2vw,28px);line-height:1.1;color:var(--acc);overflow-wrap:anywhere}
+.kpi span{display:block;font-size:14px;color:var(--ink2);margin-top:4px;line-height:1.35}
+/* rejilla principal */
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.card{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--rule);border-radius:16px;padding:16px;box-shadow:none}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.fig{position:relative;min-height:320px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+#map{min-height:clamp(360px,42vw,540px);touch-action:none}
+svg text{font:13px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.hint{font-size:13px;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mut)}
+.ramp{display:flex;gap:2px}
+.ramp span{display:grid;justify-items:center;font-size:12px;gap:3px;width:42px}
+.ramp i{display:block;width:100%;height:10px;border-radius:2px}
+/* línea de tiempo */
+.time{margin-top:12px;border-top:1px dashed var(--rule);padding-top:12px}
+.trow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#play{min-width:7.5em}
+#scrub{position:relative;height:96px;margin-top:8px;cursor:ew-resize;touch-action:none}
+#scrub svg{position:absolute;inset:0;width:100%;height:100%}
+.wk{font-family:"Fira Sans",sans-serif;font-weight:700;color:var(--acc)}
+/* ficha */
+.big{font-family:"Fira Sans",sans-serif;font-size:clamp(34px,4vw,48px);font-weight:700;color:var(--acc);line-height:1;}
+.delta{display:inline-block;font-size:14px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--shade);margin-left:6px}
+.up{color:#991B1B}.down{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.st{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--mut)}
+.st.on{border-color:var(--alert);color:#7F1D1D;background:#B91C1C1f}
+.st.na{opacity:.6}
+#mini{min-height:150px;margin-top:10px}
+.mleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.sw{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.rows{margin-top:8px;max-height:430px;overflow:auto;padding-right:4px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px;padding:5px 6px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.row:hover{background:var(--shade)}
+.row.sel{border-color:var(--acc);background:#0F766E14}
+.row .bar{height:9px;border-radius:5px;background:var(--c3)}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--alert);margin-left:6px;box-shadow:0 0 0 2px #FFFFFF}
+#q{width:100%;margin-top:10px}
+/* años */
+.years{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:12px}
+.yc{text-align:left;padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--rule);display:grid;gap:4px;font-weight:400}
+.yc[aria-pressed=true]{background:linear-gradient(160deg,#E6F2F0,#FFFFFF);border-color:var(--acc);color:var(--ink);box-shadow:none}
+.yc .y{font-family:"Fira Sans",sans-serif;font-weight:700;font-size:18px}
+.yc .v{font-family:"Fira Sans",sans-serif;font-weight:700;font-size:22px;color:var(--acc)}
+.yc small{font-size:12px;color:var(--mut);line-height:1.3}
+.yc svg{width:100%;height:30px}
+.tag{display:inline-block;font-size:11px;font-weight:600;color:#B45309;border:1px solid #ffb54766;border-radius:999px;padding:0 6px;margin-left:6px;vertical-align:2px}
+/* comunes de otras vistas */
+.filters{margin-top:14px;padding:14px 16px;border:1px solid var(--rule);border-radius:16px;background:var(--panel)}
+.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:14px 18px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f>label{font-size:14px;font-weight:600}
+.f small{font-size:13px;color:var(--mut);line-height:1.35}
+.f select{width:100%}
+.grid{display:grid;align-items:start;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.panel{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--rule);border-radius:16px;padding:18px;box-shadow:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
+.ctrl label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.cap{font-size:13px;color:var(--mut);margin-top:6px}
+.explain{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--acc);border-radius:12px;padding:12px 14px;margin-top:14px;max-width:none;color:var(--ink2)}
+.explain b{color:var(--ink)}
+.read{font-size:15px;color:var(--mut);border-left:3px solid var(--acc2);padding-left:12px;margin-top:14px}
+.read b{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats div{padding:10px 12px;border-radius:12px;background:var(--shade)}
+.stats b{display:block;font-family:"Fira Sans",sans-serif;font-size:clamp(18px,1.7vw,22px);color:var(--acc);overflow-wrap:anywhere}
+.stats span{font-size:13px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{padding:8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{font-weight:700;background:#0F766E14}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--shade)}
+.ok{font-weight:700;color:var(--acc)}
+.no{color:var(--mut)}
+.scroll{overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:16px;margin-top:16px}
+.mbar{display:flex;gap:8px;align-items:center}
+.mbar i{display:block;height:10px;border-radius:5px;background:var(--c3)}
+details{margin-top:14px;border-top:1px solid var(--rule);padding-top:10px}
+summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:44px;display:flex;align-items:center}
+.verdict{display:grid;gap:10px;margin-top:12px}
+.verdict div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--shade)}
+.verdict b{font-family:"Fira Sans",sans-serif;font-size:22px;color:var(--acc)}
+.verdict .si{color:var(--ok);font-weight:700}
+.verdict .no2{color:#B45309;font-weight:700}
+.verdict small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px;margin-top:16px}
+.steps div{padding:14px;border:1px solid var(--rule);border-radius:14px;background:var(--panel)}
+.steps b{display:block;font-family:"Fira Sans",sans-serif;font-size:17px;color:var(--acc)}
+.steps span{font-size:14px;color:var(--mut)}
+dl{margin:10px 0 0}dt{font-weight:700;margin-top:12px}dd{margin:2px 0 0;color:var(--mut);max-width:70ch}
+.note{font-size:14px;background:#F5F3FF;border:1px solid #C4B5FD;border-radius:12px;padding:12px 14px;margin-top:16px}
+.empty{position:absolute;inset:auto 12px 12px 12px;background:#FFFFFFf2;border:1px solid var(--acc2);border-radius:10px;padding:10px 12px;font-size:14px}
+#tip{position:fixed;z-index:40;pointer-events:none;background:#FFFFFF;border:1px solid var(--acc);color:var(--ink);font-size:13px;padding:8px 10px;border-radius:8px;max-width:270px;display:none;line-height:1.4;box-shadow:0 0 20px #0F766E33}
+/* recorrido */
+#tourHl{position:fixed;z-index:50;border:2px solid var(--acc);border-radius:14px;box-shadow:0 0 0 9999px #0F172A33;pointer-events:none;transition:all .25s}
+#tourBox{position:fixed;z-index:51;width:min(340px,calc(100vw - 32px));background:#FFFFFF;border:1px solid var(--acc);border-radius:14px;padding:16px;box-shadow:0 20px 60px #0F172A2e}
+#tourBox h3{color:var(--acc)}
+#tourBox .tb{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:12px}
+/* comparar */
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.mode{display:grid;gap:4px;text-align:left;padding:12px 14px;border-radius:14px;background:var(--panel);font-weight:400}
+.mode b{font-family:"Fira Sans",sans-serif;font-size:17px}
+.mode small{font-size:13px;color:var(--mut);line-height:1.35}
+.mode[aria-pressed=true]{background:#E6F2F0;color:var(--ink);border-color:var(--acc);box-shadow:none}
+.mode[aria-pressed=true] small{color:var(--ink2)}
+.picks{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pk{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:999px;background:var(--shade);border:1px solid var(--rule);font-size:14px}
+.pk button{min-height:30px;height:30px;width:30px;padding:0;border-radius:50%;font-size:16px;line-height:1}
+.insight{font-size:17px;color:var(--ink2);margin-top:14px;max-width:none}
+.insight b{color:var(--acc)}
+.sm{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;margin-top:14px}
+.smp{padding:12px;border:1px solid var(--rule);border-radius:14px;background:var(--panel)}
+.smp h4{margin:0;font-family:"Fira Sans",sans-serif;font-size:16px}
+.smp .sv{font-family:"Fira Sans",sans-serif;font-size:22px;color:var(--acc);font-weight:700}
+.smp .sd{font-size:13px;font-weight:600}
+.smp .fig{min-height:130px;margin-top:6px}
+.smp.big .fig{min-height:240px}
+.diff{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.diff .track{position:relative;height:14px}
+.diff .track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
+.diff .track i{position:absolute;top:2px;height:10px;border-radius:3px}
+.diff b{text-align:right;font-variant-numeric:tabular-nums}
+.pos{color:#C2410C}.neg{color:#1D4ED8}
+footer{border-top:1px solid var(--rule);font-size:13px;color:var(--mut);padding:24px 0}
+@media(max-width:1000px){.modes{grid-template-columns:minmax(0,1fr)}.main,.grid{grid-template-columns:minmax(0,1fr)}.years{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){header.top{position:static}.years{grid-template-columns:repeat(2,minmax(0,1fr))}.help{margin-left:0}table{font-size:13px}th,td{padding:6px 4px}.mbar i{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <div class="r1">
+  <div class="brand"><i aria-hidden="true"></i>Vigilancia IRA · Colombia</div>
+  <nav class="tabs" aria-label="Vistas">
+   <a href="#mapa" data-v="mapa">Mapa</a><a href="#departamentos" data-v="departamentos">Departamentos</a><a href="#comparar" data-v="comparar">Comparar</a><a href="#modelos" data-v="modelos">Modelos</a><a href="#metodologia" data-v="metodologia">Cómo se hizo</a>
+  </nav>
+  <button class="help" id="tourBtn">¿Cómo se usa?</button>
+ </div>
+ <div class="r2" id="gfil">
+  <div class="fg" id="fgYear"><span class="lab">Año</span><div class="seg" id="yearChips" role="group" aria-label="Año"></div></div>
+  <div class="fg"><label class="lab" for="met">Alertas según</label><select id="met"></select><button class="q" data-pop="Una alerta marca una semana en que la cifra reportada de consultas por IRA supera lo esperado para esa época. Hay cinco formas de calcularla; el canal endémico es la más usada en vigilancia en Colombia. Se calcularon para 2024 y 2025.">?</button></div>
+  <div class="fg"><span class="lab">Modelos entrenados</span><div class="seg" id="cfgSeg" role="group" aria-label="Entrenamiento"><button class="chip" data-c="con_2020_2021">Con 2020–2021</button><button class="chip" data-c="sin_2020_2021">Sin 2020–2021</button></div><button class="q" data-pop="Los modelos aprendieron de los datos pasados. Puedes ver sus resultados incluyendo o no los años de la pandemia (2020–2021), cuando las consultas se comportaron distinto. Cambia las predicciones y la alerta «Residuo del modelo».">?</button></div>
+ </div>
+</div></header>
+
+<main class="wrap">
+<section class="view band" id="v-mapa">
+ <h1 id="title">Consultas por IRA en Colombia</h1>
+ <p class="lead" id="lead"></p>
+ <div class="kpis" id="kpis"></div>
+ <div class="main">
+  <div class="card" id="mapCard">
+   <div class="ch"><h3 id="mapTitle">Mapa</h3>
+    <div class="seg" role="group" aria-label="Tipo de mapa" id="dim"><button class="chip" data-d="2d" aria-pressed="true">Mapa plano</button><button class="chip" data-d="3d" aria-pressed="false">Relieve 3D</button></div></div>
+   <p class="hint" id="mapHint">Toca un departamento para ver su ficha a la derecha.</p>
+   <div class="fig" id="map"></div>
+   <div class="legend"><span style="color:var(--ink);font-weight:600">Consultas por IRA de cada 100:</span><div class="ramp" id="ramp"></div><span><i style="display:inline-block;width:18px;height:11px;border:2.5px solid var(--alert);border-radius:3px;vertical-align:-2px;margin-right:6px"></i><span id="alLeg">En alerta</span></span></div>
+   <div class="time" id="timeBox">
+    <div class="trow">
+     <button id="play" aria-label="Reproducir las semanas del año">▶ Ver semana a semana</button>
+     <button id="whole" class="chip">Ver año completo</button>
+     <span id="wkLbl" class="hint"></span>
+    </div>
+    <div id="scrub" role="slider" tabindex="0" aria-label="Semana epidemiológica" aria-valuemin="1" aria-valuemax="53"></div>
+    <p class="hint">Curva: consultas por IRA de cada 100 en Colombia, semana a semana. Tócala para ver esa semana en el mapa.</p>
+   </div>
+  </div>
+  <div>
+   <div class="card" id="selCard"></div>
+   <div class="card" style="margin-top:16px" id="rankCard">
+    <h3 id="rankTitle">Todos los departamentos</h3>
+    <p class="hint" style="margin:2px 0 0">Consultas por IRA de cada 100 consultas reportadas</p>
+    <input type="search" id="q" placeholder="Buscar departamento…" aria-label="Buscar departamento">
+    <div class="rows" id="rank"></div>
+   </div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:16px">
+  <div class="ch"><h3>Consultas por IRA de cada 100, año por año</h3><a href="#comparar" style="color:var(--acc);font-weight:600">Comparar años en detalle →</a></div>
+  <div class="years" id="yearCards"></div>
+ </div>
+</section>
+
+<section class="view band" id="v-departamentos">
+ <h2 id="dTitle">Departamento</h2>
+ <p id="dSub" style="color:var(--mut)"></p>
+ <div class="filters">
+  <div class="fl">
+   <div class="f"><label for="dSel">Departamento</label><select id="dSel"></select><small>El territorio que se analiza.</small></div>
+   <div class="f"><label for="dCmp">Comparar con</label><select id="dCmp"></select><small>Opcional: agrega otro departamento en violeta.</small></div>
+   <div class="f"><label for="dRange">Periodo</label><select id="dRange"><option value="all">2020–2025</option><option value="y2020">2020</option><option value="y2021">2021</option><option value="y2022">2022</option><option value="y2023">2023</option><option value="y2024">2024</option><option value="y2025">2025</option><option value="val">2023–2025 (con predicciones)</option></select><small>Las predicciones existen en 2023–2025.</small></div>
+   <div class="f"><label for="dMod">Modelo</label><select id="dMod"></select><small>Su predicción es la línea ámbar.</small></div>
+   <div class="f"><label for="dH">Anticipación</label><select id="dH"><option value="1">1 semana antes</option><option value="2">2 semanas antes</option><option value="4">4 semanas antes</option></select><small>Cuántas semanas antes se predijo.</small></div>
+  </div>
+ </div>
+ <div class="grid">
+  <div class="panel">
+   <div class="mleg" id="dLeg"></div>
+   <div class="fig" id="dChart" style="min-height:340px"></div>
+   <div class="fig" id="dStrip" style="min-height:150px;margin-top:6px"></div>
+  </div>
+  <div>
+   <div class="panel"><div class="stats" id="dStats"></div></div>
+   <div class="panel" style="margin-top:16px"><h3 id="dyTitle">Año por año</h3><div class="scroll"><table id="dYears"></table></div><p class="cap">Toca un año para verlo en el gráfico.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="view band" id="v-comparar">
+ <h2>Comparar</h2>
+ <p style="color:var(--mut)">Elige qué comparar. Los valores son consultas por IRA de cada 100 consultas reportadas.</p>
+ <div class="modes" role="group" aria-label="Tipo de comparación" id="cModes">
+  <button class="mode" data-m="anios"><b>Años entre sí</b><small>Un año frente a otro, a varios o a todos, en Colombia o en un departamento.</small></button>
+  <button class="mode" data-m="deptos"><b>Departamentos entre sí</b><small>Varios departamentos frente al total nacional o frente a otro.</small></button>
+  <button class="mode" data-m="cambio"><b>Cambio entre dos años</b><small>En qué departamentos subió o bajó lo reportado.</small></button>
+ </div>
+ <div class="filters" id="cCtrl"></div>
+ <p class="insight" id="cInsight"></p>
+ <div id="cOut"></div>
+</section>
+
+<section class="view band" id="v-modelos"><div>
+ <h2 id="mTitle">Desempeño de los modelos</h2>
+ <p id="mSub" style="color:var(--mut)"></p>
+ <p class="explain" id="mExplain"></p>
+ <div class="grid">
+  <div class="panel">
+   <h3>¿Qué modelo se equivoca menos?</h3>
+   <div class="rows" id="mae" style="max-height:none;overflow:visible"></div>
+   <p class="cap">En puntos de la proporción (error medio absoluto, MAE). Barra más corta = predice mejor. En verde azulado, el mejor para cada anticipación. Pasa el cursor para ver el MASE.</p>
+  </div>
+  <div class="panel">
+   <h3>¿En qué se fija el modelo?</h3>
+   <div class="ctrl" style="margin-top:6px"><label for="iH">Anticipación<select id="iH"><option value="1">1 semana</option><option value="2">2 semanas</option><option value="4">4 semanas</option></select></label></div>
+   <div class="rows" id="imp" style="max-height:none;overflow:visible"></div>
+   <p class="cap">Barra más larga = el modelo depende más de esa información. Se mide cuánto empeora el error si se desordena (importancia por permutación, último tramo de 2025).</p>
+  </div>
+ </div>
+ <div class="cols">
+  <div class="panel">
+   <h3>¿Se alcanzó la meta de la tesis?</h3>
+   <p class="cap" style="margin-top:4px">Meta fijada antes de ver los resultados: que el modelo cometa al menos 10 % menos error que el mejor método de referencia al predecir la semana siguiente.</p>
+   <div class="verdict" id="verdict"></div>
+   <details><summary>Ver el resultado año por año</summary><div class="scroll"><table id="mej"></table></div></details>
+  </div>
+  <div class="panel">
+   <h3>¿Coinciden los métodos de alerta?</h3>
+   <p id="concText" style="color:#334155"></p>
+   <details><summary>Ver el detalle técnico (kappa)</summary><div class="scroll"><table id="conc"></table></div><p class="cap">Kappa: 0 = coinciden como al azar, 1 = coinciden siempre. No hay una lista oficial de brotes, así que se mide acuerdo entre métodos y no exactitud.</p></details>
+  </div>
+ </div>
+ <div class="note" id="mNote"></div>
+</div></section>
+
+
+<section class="view band" id="v-metodologia"><div>
+ <h2>De los reportes semanales a la alerta</h2>
+ <p>El tablero muestra los resultados de un pipeline en Python que se puede volver a ejecutar completo. Cada paso deja un registro y las mismas tablas alimentan este tablero y Power BI.</p>
+ <div class="steps">
+  <div><b>1. Datos</b><span>Microdatos del evento 995 (Sivigila), <span class="perTxt">2020–2025</span>: un reporte por sede de salud y semana.</span></div>
+  <div><b>2. Calidad</b><span>Se excluyen totales en cero, IRA mayor que el total, duplicados y datos de contacto; los distritos van a su departamento.</span></div>
+  <div><b>3. Serie</b><span>33 departamentos × 314 semanas. Proporción = consultas por IRA / consultas totales × 100.</span></div>
+  <div><b>4. Variables</b><span>Semanas recientes, medias móviles, misma semana del año anterior, época del año y festivos. Solo información pasada.</span></div>
+  <div><b>5. Validación</b><span>Se simula estar en cada semana de 2023–2025, predecir 1, 2 y 4 semanas y comparar con lo ocurrido.</span></div>
+  <div><b>6. Alertas</b><span>Cinco métodos marcan semanas con exceso; se compara cuánto coinciden.</span></div>
+ </div>
+ <div class="cols">
+  <div>
+   <h3>Términos</h3>
+   <dl>
+    <dt>Proporción de consultas por IRA</dt><dd>Porcentaje de las consultas externas y de urgencias de la semana que fueron por infección respiratoria aguda. Se calcula con las sumas del departamento, no como promedio de sedes.</dd>
+    <dt>Horizonte</dt><dd>Cuántas semanas antes se hace la predicción: 1, 2 o 4.</dd>
+    <dt>Validación de origen móvil</dt><dd>En cada semana el modelo solo conoce el pasado. Se reentrena cada 13 semanas con todos los datos disponibles hasta ese momento.</dd>
+    <dt>Con y sin 2020–2021</dt><dd>Dos versiones del entrenamiento para ver si los años de la pandemia de COVID-19 distorsionan el aprendizaje. Sin 2020–2021, esos años no se usan como objetivo, pero sí como historia de los rezagos.</dd>
+    <dt>MAE y MASE</dt><dd>MAE es el error promedio en puntos porcentuales. MASE divide el error por el del ingenuo estacional: menos de 1 es mejor que esa referencia.</dd>
+   </dl>
+  </div>
+  <div>
+   <h3>Modelos y alertas</h3>
+   <dl>
+    <dt>Ingenuo estacional y SARIMA</dt><dd>Referencias: repetir la misma semana del año anterior, y un modelo estadístico clásico con estacionalidad anual por departamento.</dd>
+    <dt>Random Forest y Gradient Boosting</dt><dd>Modelos de aprendizaje automático entrenados con todos los departamentos a la vez, uno por horizonte.</dd>
+    <dt>Residuo del modelo</dt><dd>Alerta cuando lo observado supera mucho lo predicho a 1 semana (cuantil 97,5 % de los residuos de calibración).</dd>
+    <dt>Canal endémico</dt><dd>Alerta cuando se supera el percentil 90 de esa época en años anteriores; es el método habitual en vigilancia.</dd>
+    <dt>EARS C1, C2 y CUSUM</dt><dd>Comparan la semana con las 8 anteriores (C2 deja 2 semanas de separación); CUSUM acumula excesos pequeños y sostenidos.</dd>
+   </dl>
+  </div>
+ </div>
+ <div class="note"><b>Límites.</b> Son resultados de validación con reglas y parámetros provisionales, no el desempeño en producción. Se usaron datos ya consolidados, sin el retraso real de notificación. No hay un conjunto de prueba independiente. Falta contrastar las alertas con IRAG Inusitado (evento 348).</div>
+</div></section>
+
+</main>
+<footer><div class="wrap">Fuente: Instituto Nacional de Salud, Portal Sivigila, evento 995 (<span class="perTxt">2020–2025</span>); procesamiento y modelos propios. Geometría departamental: Marco Geoestadístico Nacional 2018 del DANE. Solo datos agregados por departamento y semana. Resultados de validación con parámetros provisionales. Trabajo Fin de Estudio, Máster en Inteligencia Artificial, UNIR.</div></footer>
+<div id="tip" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const f=(x,n=1)=>x==null||isNaN(x)?'—':x.toFixed(n).replace('.',',');
+const fi=x=>Math.round(x).toLocaleString('es-CO');
+const MOD={random_forest:'Random Forest',gradient_boosting:'Gradient Boosting',sarima:'SARIMA',ingenuo_estacional:'Ingenuo estacional'};
+const MET={canal_endemico:'Canal endémico',residuo_modelo:'Residuo del modelo',ears_c1:'EARS C1',ears_c2:'EARS C2',cusum:'CUSUM'};
+const RAMP=['#DBEAFE','#A9CCF2','#6FA7E0','#3B7FC4','#1F5A9E','#0E3A73'],BRK=[3,4,5,6,8],RLAB=['<3','3–4','4–5','5–6','6–8','≥8'];
+const cls=v=>v==null?null:BRK.filter(b=>v>=b).length;
+const ALLY=[2020,2021,2022,2023,2024,2025];
+let YEARS=[...ALLY],T0Y=0;
+const per0=()=>`${YEARS[0]}–2025`;
+/* con «Sin 2020–2021» desaparecen esos años de todo el tablero */
+function applyCfg(){YEARS=S.cfg==='sin_2020_2021'?ALLY.filter(y=>y>=2022):[...ALLY];T0Y=yr(YEARS[0])[0];
+ if(!YEARS.includes(S.year)){S.year=YEARS[0];S.week=null}
+ if(S.week!=null&&S.week<T0Y)S.week=null;
+ if(/^y\d/.test(S.range)&&!YEARS.includes(+S.range.slice(1)))S.range='y'+YEARS[0];
+ if(typeof C!=='undefined'){C.years=C.years.filter(y=>YEARS.includes(y));if(!C.years.length)C.years=[...YEARS];
+  if(!YEARS.includes(C.ref))C.ref=YEARS[YEARS.length-1];if(!YEARS.includes(C.cy))C.cy=YEARS[YEARS.length-1];
+  if(!YEARS.includes(C.ya))C.ya=YEARS[0];if(!YEARS.includes(C.yb))C.yb=YEARS[YEARS.length-1]}
+ $$('.perTxt').forEach(e=>e.textContent=per0());
+ const dr=$('#dRange');if(dr){dr.innerHTML=`<option value="all">Todos los años (${per0()})</option>`+YEARS.map(y=>`<option value="y${y}">${y}</option>`).join('')+'<option value="val">2023–2025 (con predicciones)</option>';dr.value=S.range}}
+const S={view:'mapa',cfg:'con_2020_2021',year:2025,week:null,met:'canal_endemico',sel:null,dim:'2d',dep:'BOGOTA',cmp:'',dMod:'random_forest',dH:'1',range:'y2025',iH:'1'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('tableroIRA5')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('tableroIRA5',JSON.stringify({cfg:S.cfg,met:S.met,dim:S.dim}))}catch(e){}};
+let D,G;
+const tip=$('#tip');
+const showTip=(e,h)=>{tip.innerHTML=h;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-280)+'px';tip.style.top=Math.min(e.clientY+14,innerHeight-120)+'px'};
+const hideTip=()=>tip.style.display='none';
+const wk=t=>`semana ${D.sem[t].s} de ${D.sem[t].a}`;
+const nom=k=>D.deps.find(d=>d.k===k).nom;
+const corto=k=>k==='SAN ANDRES'?'San Andrés':nom(k);
+const yr=y=>{const a=D.sem.findIndex(s=>s.a===y);let b=a;while(b+1<D.sem.length&&D.sem[b+1].a===y)b++;return [a,b]};
+const sumR=(arr,a,b)=>{let s=0;for(let t=a;t<=b;t++)s+=arr[t];return s};
+const annual=(k,y)=>{const [a,b]=yr(y);return 100*sumR(D.ira[k],a,b)/sumR(D.tot[k],a,b)};
+const annualNat=y=>{const [a,b]=yr(y);return 100*sumR(D.inat,a,b)/sumR(D.tnat,a,b)};
+const pred=(dep,t,h,mod)=>{const a=D.pred[S.cfg]?.[mod||'random_forest']?.[h]?.[dep];if(!a||t<D.T0)return null;return a[t-D.T0]??null};
+const alertOn=(dep,t,met)=>{if(t<D.TA)return null;const c=D.alert[S.cfg][met][dep][t-D.TA];return c==='-'?null:c==='1'};
+const alertWeeks=(k,y,met)=>{if(y<2024)return null;const [a,b]=yr(y);let n=0;for(let t=a;t<=b;t++)if(alertOn(k,t,met))n++;return n};
+const cien=x=>`${f(x)} de cada 100`;
+/* valores según el periodo elegido */
+const val=k=>S.week==null?annual(k,S.year):D.p[k][S.week];
+const natVal=()=>S.week==null?annualNat(S.year):D.pnat[S.week];
+const isAlert=k=>S.week==null?(alertWeeks(k,S.year,S.met)||0)>0:!!alertOn(k,S.week,S.met);
+const periodo=()=>S.week==null?`${S.year}`:wk(S.week);
+
+/* ---------- geometría ---------- */
+function geoPrep(){
+ const main=D.deps.map(d=>d.k).filter(k=>k!=='SAN ANDRES');let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ main.forEach(k=>D.geo[k].forEach(r=>r.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)})));
+ G={main,b:[x0,x1,y0,y1]};
+}
+const pathOf=(k,sx,sy)=>D.geo[k].map(r=>'M'+r.map(([x,y])=>sx(x).toFixed(1)+','+sy(y).toFixed(1)).join('L')+'Z').join('');
+
+/* ---------- popovers de ayuda ---------- */
+let pop=null;
+function popover(btn){if(pop){pop.remove();if(pop._b===btn){pop=null;return}}
+ pop=document.createElement('div');pop.className='pop';pop.textContent=btn.dataset.pop;pop._b=btn;document.body.appendChild(pop);
+ const r=btn.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(r.left+scrollX-140,scrollX+innerWidth-316))+'px';pop.style.top=(r.bottom+scrollY+8)+'px'}
+document.addEventListener('click',e=>{const b=e.target.closest('.q');if(b){popover(b);e.stopPropagation()}else if(pop&&!e.target.closest('.pop')){pop.remove();pop=null}});
+
+/* ---------- cabecera de la vista mapa ---------- */
+function lead(){
+ const v=natVal(),ranked=D.deps.map(d=>[d.k,val(d.k)]).sort((a,b)=>b[1]-a[1]),nAl=D.deps.filter(d=>isAlert(d.k)).length;
+ const [a,b]=yr(S.year);let pk=a;for(let t=a;t<=b;t++)if(D.pnat[t]>D.pnat[pk])pk=t;
+ const prev=S.week==null?(S.year>YEARS[0]?annualNat(S.year-1):null):(S.week>0?D.pnat[S.week-1]:null);
+ $('#title').textContent=S.week==null?`En ${S.year} se reportaron ${f(v)} consultas por IRA de cada 100 consultas en Colombia`:`En la ${wk(S.week)} se reportaron ${f(v)} consultas por IRA de cada 100`;
+ $('#lead').innerHTML=`IRA: infección respiratoria aguda. Datos reportados al Sivigila (evento 995) por las sedes de salud en consultas externas y de urgencias.`+(S.year<=2021?' 2020 y 2021 corresponden a la pandemia de COVID-19.':'');
+ const ch=prev==null?'':(Math.abs(v-prev)<0.05?`igual que ${S.week==null?S.year-1:'la semana anterior'}`:`${v>prev?'▲':'▼'} ${f(Math.abs(v-prev))} ${v>prev?'más':'menos'} que ${S.week==null?S.year-1:'la semana anterior'}`);
+ $('#kpis').innerHTML=[[f(v)+' de cada 100',`consultas reportadas en Colombia fueron por IRA${ch?' · '+ch:''}`],[corto(ranked[0][0]),`reportó la cifra más alta: ${f(ranked[0][1])} consultas por IRA de cada 100`],[S.year<2024?'Sin cálculo':nAl+' de 33',S.year<2024?'las alertas se calcularon solo para 2024 y 2025':`departamentos ${S.week==null?'reportaron al menos una semana':'reportaron esta semana una cifra'} por encima de lo esperado`],[`Semana ${D.sem[pk].s}`,`semana con la cifra nacional más alta de ${S.year}: ${f(D.pnat[pk])} de cada 100`]].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+/* ---------- mapa 2D ---------- */
+function draw2D(){
+ const box=$('#map'),W=box.clientWidth,H=box.clientHeight,[x0,x1,y0,y1]=G.b;
+ const sc=Math.min((W-20)/(x1-x0),(H-20)/(y1-y0)),ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2,sx=x=>ox+(x-x0)*sc,sy=y=>oy+(y-y0)*sc;
+ const sa=D.geo['SAN ANDRES'][0],sax=sa.map(p=>p[0]),say=sa.map(p=>p[1]),bx=Math.min(...sax),by=Math.min(...say),bs=40/Math.max(Math.max(...sax)-bx,Math.max(...say)-by);
+ const saP=`M${sa.map(([x,y])=>(18+(x-bx)*bs).toFixed(1)+','+(22+(y-by)*bs).toFixed(1)).join('L')}Z`;
+ const all=G.main.map(k=>[k,pathOf(k,sx,sy)]).concat([['SAN ANDRES',saP]]);
+ box.innerHTML=`<svg role="img" aria-label="Mapa de Colombia">
+ ${all.map(([k,d])=>`<path data-k="${k}" d="${d}" fill="${RAMP[cls(val(k))]}" stroke="#FFFFFF" stroke-width=".8" style="cursor:pointer"/>`).join('')}
+ ${all.filter(([k])=>isAlert(k)).map(([k,d])=>`<path d="${d}" fill="none" stroke="var(--alert)" stroke-width="2.4" pointer-events="none"/>`).join('')}
+ ${S.sel?all.filter(([k])=>k===S.sel).map(([k,d])=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="3" pointer-events="none" style="filter:drop-shadow(0 0 6px #fff)"/>`).join(''):''}
+ <rect x="8" y="8" width="64" height="66" rx="6" fill="none" stroke="var(--rule)"/><text x="10" y="90">San Andrés</text></svg>`;
+ box.querySelectorAll('path[data-k]').forEach(p=>{const k=p.dataset.k;
+  p.onmousemove=e=>showTip(e,tipHtml(k));p.onmouseleave=hideTip;p.onclick=()=>select(k)});
+}
+function tipHtml(k){const al=S.week==null?alertWeeks(k,S.year,S.met):alertOn(k,S.week,S.met);
+ return `<b>${nom(k)}</b><br>${periodo()}: <b>${f(val(k))}</b> consultas por IRA de cada 100 reportadas<br>${al==null?'Alertas no calculadas para este año':S.week==null?`Semanas por encima de lo esperado: ${al}`:al?'Por encima de lo esperado':'Dentro de lo esperado'}`}
+
+/* ---------- mapa 3D (relieve) ---------- */
+let R3=null;
+function init3D(){
+ if(R3)return R3;if(!window.THREE)return null;
+ let r;try{r=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){return null}
+ r.setPixelRatio(Math.min(devicePixelRatio,2));r.outputEncoding=THREE.sRGBEncoding;
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,200),grp=new THREE.Group();scene.add(grp);
+ const [x0,x1,y0,y1]=G.b,cx=(x0+x1)/2,cy=(y0+y1)/2,meshes={},edges={};
+ G.main.forEach(k=>{meshes[k]=[];edges[k]=[];D.geo[k].forEach(ring=>{
+  const g=new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(([x,y])=>new THREE.Vector2(x-cx,-(y-cy)))),{depth:1,bevelEnabled:false});
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({roughness:.85}));m.userData.k=k;grp.add(m);meshes[k].push(m);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(g,60),new THREE.LineBasicMaterial({transparent:true}));grp.add(e);edges[k].push(e)})});
+ scene.add(new THREE.HemisphereLight(0xffffff,0x94a3b8,.95));const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(-6,10,8);scene.add(dl);
+ grp.rotation.x=-.95;cam.position.set(0,-1.2,25);cam.lookAt(0,0,0);
+ const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+ R3={r,scene,cam,grp,meshes,edges,ray,mv,dirty:true};
+ const el=r.domElement;let drag=null,moved=0;
+ const pick=e=>{const b=el.getBoundingClientRect();mv.x=(e.clientX-b.left)/b.width*2-1;mv.y=-(e.clientY-b.top)/b.height*2+1;ray.setFromCamera(mv,cam);const h=ray.intersectObjects(grp.children.filter(o=>o.isMesh));return h[0]?.object.userData.k};
+ el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,rz:grp.rotation.z,rx:grp.rotation.x};moved=0;el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);grp.rotation.z=drag.rz+dx*.008;grp.rotation.x=Math.max(-1.4,Math.min(-.2,drag.rx+dy*.006));R3.dirty=true;hideTip();return}
+  const k=pick(e);if(k){showTip(e,tipHtml(k));el.style.cursor='pointer'}else{hideTip();el.style.cursor='grab'}});
+ el.addEventListener('pointerup',e=>{if(drag&&moved<6){const k=pick(e);if(k)select(k)}drag=null});
+ el.addEventListener('pointerleave',hideTip);
+ const loop=()=>{if(R3.dirty&&S.dim==='3d'){r.render(scene,cam);R3.dirty=false}requestAnimationFrame(loop)};loop();
+ return R3;
+}
+function draw3D(){
+ const box=$('#map'),R=init3D();if(!R){S.dim='2d';$$('#dim button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==='2d'));draw2D();return}
+ if(R.r.domElement.parentNode!==box){box.innerHTML='';box.appendChild(R.r.domElement)}
+ const W=box.clientWidth,H=box.clientHeight;R.r.setSize(W,H,false);R.cam.aspect=W/H;R.cam.position.z=W<H*1.1?31:25;R.cam.updateProjectionMatrix();
+ G.main.forEach(k=>{const v=val(k),c=new THREE.Color(RAMP[cls(v)]).convertSRGBToLinear(),al=isAlert(k),sel=S.sel===k;
+  R.meshes[k].forEach(m=>{m.scale.z=.08+v*.07;m.material.color.copy(c);m.material.emissive=new THREE.Color(sel?0x7c2d12:0x000000)});
+  R.edges[k].forEach(e=>{e.scale.z=.08+v*.07;e.material.color=new THREE.Color(sel?'#EA580C':al?'#B91C1C':'#475569').convertSRGBToLinear();e.material.opacity=sel||al?1:.35})});
+ R.dirty=true;
+}
+function drawMap(){
+ $('#mapTitle').textContent=S.week==null?`Año ${S.year} completo`:`Semana ${D.sem[S.week].s} de ${D.sem[S.week].a}`;
+ $('#mapHint').textContent=S.dim==='3d'?'Arrastra para girar. La altura es la cifra reportada. Toca un departamento para ver su ficha.':'Toca un departamento para ver su ficha.';
+ $('#alLeg').textContent=S.week==null?'Reportó al menos una semana por encima de lo esperado':'Reportó una cifra por encima de lo esperado';
+ S.dim==='3d'?draw3D():draw2D();
+}
+
+/* ---------- línea de tiempo ---------- */
+function drawScrub(){
+ const box=$('#scrub'),W=box.clientWidth,H=box.clientHeight,[a,b]=yr(S.year),n=b-a+1,m={l:8,r:8,t:8,b:18};
+ const vals=D.pnat.slice(a,b+1),mx=Math.max(...vals)*1.08,mn=Math.min(...vals)*.8,x=i=>m.l+i*(W-m.l-m.r)/(n-1),y=v=>H-m.b-(v-mn)/(mx-mn)*(H-m.t-m.b);
+ const line=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('L');
+ const cur=S.week==null?null:S.week-a;
+ box.innerHTML=`<svg aria-hidden="true"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F766E" stop-opacity=".45"/><stop offset="1" stop-color="#0F766E" stop-opacity="0"/></linearGradient></defs>
+ <path d="M${x(0)},${H-m.b}L${line}L${x(n-1)},${H-m.b}Z" fill="url(#ga)"/><path d="M${line}" fill="none" stroke="var(--acc)" stroke-width="2"/>
+ ${[1,13,26,39,52].filter(w=>w<=n).map(w=>`<text x="${x(w-1)}" y="${H-3}" text-anchor="${w===1?'start':w>=52?'end':'middle'}">S${w}</text>`).join('')}
+ ${cur==null?'':`<line x1="${x(cur)}" x2="${x(cur)}" y1="0" y2="${H-m.b}" stroke="#fff" stroke-width="2"/><circle cx="${x(cur)}" cy="${y(vals[cur])}" r="5" fill="#fff"/>`}</svg>`;
+ $('#wkLbl').innerHTML=S.week==null?`Viendo <span class="wk">todo ${S.year}</span>`:`Viendo la <span class="wk">${wk(S.week)}</span> (del ${D.sem[S.week].ini.split('-').reverse().join('/')})`;
+ box.setAttribute('aria-valuenow',S.week==null?0:D.sem[S.week].s);
+ box._x=e=>{const r=box.getBoundingClientRect();return a+Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-m.l)/(W-m.l-m.r)*(n-1))))};
+}
+let playT=null;
+function setWeek(t){S.week=t;mapaUpdate()}
+function stopPlay(){clearInterval(playT);playT=null;$('#play').textContent='▶ Ver semana a semana'}
+function togglePlay(){if(playT){stopPlay();return}
+ const [a,b]=yr(S.year);if(S.week==null||S.week>=b)S.week=a-1;$('#play').textContent='❚❚ Pausar';
+ playT=setInterval(()=>{if(S.week>=b){stopPlay();return}setWeek(S.week+1)},matchMedia('(prefers-reduced-motion: reduce)').matches?900:420)}
+
+/* ---------- ficha del territorio ---------- */
+function selCard(){
+ const k=S.sel,[a,b]=yr(S.year),isN=!k;
+ const series=isN?D.pnat.slice(a,b+1):D.p[k].slice(a,b+1),v=isN?natVal():val(k);
+ const prev=S.week==null?(S.year>YEARS[0]?(isN?annualNat(S.year-1):annual(k,S.year-1)):null):(S.week>0?(isN?D.pnat[S.week-1]:D.p[k][S.week-1]):null);
+ const d=prev==null?'':`<span class="delta ${v>prev?'up':'down'}">${v>prev?'▲':'▼'} ${f(Math.abs(v-prev))} ${v>prev?'más':'menos'} que ${S.week==null?S.year-1:'la semana anterior'}</span>`;
+ const pr=isN?[]:series.map((_,i)=>pred(k,a+i,'1','random_forest'));
+ const alv=isN?null:(S.week==null?alertWeeks(k,S.year,S.met):alertOn(k,S.week,S.met));
+ const chips=isN?'':(alv==null?`<span class="st na">Alertas calculadas solo para 2024 y 2025</span>`:S.week==null?`<span class="st ${alv?'on':''}">${alv?`${alv} ${alv===1?'semana reportó':'semanas reportaron'} cifras por encima de lo esperado`:'Ninguna semana por encima de lo esperado'} (${MET[S.met]})</span>`:`<span class="st ${alv?'on':''}">${alv?'Cifra por encima de lo esperado':'Cifra dentro de lo esperado'} (${MET[S.met]})</span>`);
+ $('#selCard').innerHTML=`<div class="ch"><h3>${isN?'Colombia (total nacional)':nom(k)}</h3>${isN?'':'<button class="chip" id="clr">Ver Colombia</button>'}</div>
+  <p class="hint">Consultas por IRA de cada 100 consultas reportadas · ${periodo()}</p>
+  <div style="margin-top:6px"><span class="big">${f(v)}</span>${d}</div>
+  ${isN?'<p class="hint" style="margin-top:8px">Toca un departamento para ver su ficha.</p>':`<div class="chips" aria-label="Estado de alertas">${chips}</div>`}
+  <div class="fig" id="mini"></div>
+  <div class="mleg"><span><i class="sw" style="background:var(--acc)"></i>Reportado en ${S.year}</span>${pr.some(x=>x!=null)?'<span><i class="sw" style="background:var(--pred)"></i>Predicción del modelo (1 semana antes)</span>':''}</div>
+  ${isN?'':`<button id="open" style="margin-top:12px;width:100%">Ver análisis completo de ${corto(k)} →</button>`}`;
+ if(!isN){$('#clr').onclick=()=>select(null);$('#open').onclick=()=>{S.dep=k;S.range='y'+S.year;location.hash='departamentos'}}
+ const box=$('#mini'),W=box.clientWidth,H=box.clientHeight,m={l:30,r:8,t:8,b:20},n=series.length;
+ const all=series.concat(pr.filter(x=>x!=null)),y0=Math.floor(Math.min(...all)),y1=Math.ceil(Math.max(...all));
+ const x=i=>m.l+i*(W-m.l-m.r)/(n-1),y=q=>H-m.b-(q-y0)/Math.max(1,y1-y0)*(H-m.t-m.b);
+ const ln=(arr,st)=>{let s='',p=false;arr.forEach((q,i)=>{if(q==null){p=false;return}s+=(p?'L':'M')+x(i).toFixed(1)+','+y(q).toFixed(1);p=true});return `<path d="${s}" fill="none" ${st}/>`};
+ const cur=S.week==null?null:S.week-a;
+ box.innerHTML=`<svg aria-hidden="true">${[y0,y1].map(q=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(q)}" y2="${y(q)}" stroke="var(--rule)"/><text x="${m.l-4}" y="${y(q)+4}" text-anchor="end">${q}</text>`).join('')}
+  ${ln(pr,'stroke="var(--pred)" stroke-width="1.6" stroke-dasharray="4 3"')}${ln(series,'stroke="var(--acc)" stroke-width="2.2"')}
+  ${isN?'':series.map((_,i)=>alertOn(k,a+i,S.met)?`<rect x="${x(i)-1.5}" y="${H-m.b+3}" width="3" height="7" fill="var(--alert)"/>`:'').join('')}
+  ${cur==null?'':`<line x1="${x(cur)}" x2="${x(cur)}" y1="${m.t}" y2="${H-m.b}" stroke="#fff" stroke-width="1.5"/>`}</svg>`;
+}
+
+/* ---------- ranking con búsqueda ---------- */
+function rank(){
+ const q=($('#q').value||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+ const v=D.deps.map(d=>({k:d.k,v:val(d.k)})).sort((a,b)=>b.v-a.v),mx=v[0].v;
+ const list=v.map((r,i)=>({...r,i:i+1})).filter(r=>nom(r.k).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q));
+ $('#rankTitle').textContent=`Departamentos de mayor a menor, ${periodo()}`;
+ $('#rank').innerHTML=list.length?list.map(r=>`<div class="row${S.sel===r.k?' sel':''}" data-k="${r.k}" tabindex="0" role="button"><span class="nm">${r.i}. ${corto(r.k)}${isAlert(r.k)?'<span class="dot" title="Reportó cifras por encima de lo esperado"></span>':''}</span><div class="bar" style="width:${100*r.v/mx}%"></div><b>${f(r.v)}</b></div>`).join(''):'<p class="hint">Ningún departamento coincide con la búsqueda.</p>';
+ $$('#rank .row').forEach(r=>{r.onclick=()=>select(r.dataset.k);r.onkeydown=e=>{if(e.key==='Enter')select(r.dataset.k)}});
+}
+function select(k){S.sel=k;drawMap();selCard();rank();if(k&&innerWidth<1000)$('#selCard').scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ---------- años ---------- */
+function yearCards(){
+ const mx=Math.max(...D.pnat);
+ $('#yearCards').innerHTML=YEARS.map(y=>{const [a,b]=yr(y),s=D.pnat.slice(a,b+1),n=s.length,pts=s.map((v,i)=>`${(i/(n-1)*100).toFixed(1)},${(30-v/mx*28).toFixed(1)}`).join(' ');
+  const hi=D.deps.map(d=>[d.k,annual(d.k,y)]).sort((u,w)=>w[1]-u[1])[0];
+  return `<button class="yc" data-y="${y}" aria-pressed="${y===S.year}"><span class="y">${y}${y<=2021?'<span class="tag">pandemia</span>':''}</span><span class="v">${f(annualNat(y))}<small style="font-size:12px;color:var(--mut);font-weight:400"> de cada 100</small></span><svg viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${y===S.year?'#0F766E':'#94A3B8'}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><small>Cifra más alta: ${corto(hi[0])} (${f(hi[1])} de cada 100)</small></button>`}).join('');
+ $$('#yearCards .yc').forEach(b=>b.onclick=()=>setYear(+b.dataset.y));
+}
+function drawOverlay(){
+ const box=$('#ov'),W=box.clientWidth,H=box.clientHeight,m={l:40,r:W<520?14:56,t:12,b:26};
+ const ymax=Math.ceil(Math.max(...D.pnat)),x=w=>m.l+(w-1)*(W-m.l-m.r)/52,y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+ const line=yy=>{const [a,b]=yr(yy);return 'M'+D.pnat.slice(a,b+1).map((v,i)=>x(i+1).toFixed(1)+','+y(v).toFixed(1)).join('L')};
+ const [sa,sb]=yr(S.year);
+ box.innerHTML=`<svg role="img" aria-label="Curvas anuales nacionales">${[0,ymax/2,ymax].map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${f(v,0)}</text>`).join('')}
+ ${[1,13,26,39,52].map(w=>`<text x="${x(w)}" y="${H-6}" text-anchor="middle">${W<520&&w%26?'':'S'+w}</text>`).join('')}
+ ${YEARS.filter(a=>a!==S.year).map(a=>`<path d="${line(a)}" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>`).join('')}
+ <path d="${line(S.year)}" fill="none" stroke="var(--acc)" stroke-width="3" />
+ ${W>=520?`<text x="${x(sb-sa+1)+6}" y="${y(D.pnat[sb])+4}" style="fill:var(--acc);font-weight:700">${S.year}</text>`:''}
+ <rect id="ovHit" x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}" fill="transparent"/></svg>`;
+ $('#ovHit').onmousemove=e=>{const bb=box.getBoundingClientRect(),w=Math.max(1,Math.min(53,Math.round((e.clientX-bb.left-m.l)/(W-m.l-m.r)*52)+1));
+  showTip(e,`<b>Semana ${w}</b> (de cada 100)<br>`+YEARS.map(a=>{const [p,q]=yr(a),t=p+w-1;return t<=q?`${a===S.year?'<b>':''}${a}: ${f(D.pnat[t])}${a===S.year?'</b>':''}`:''}).filter(Boolean).join('<br>'))};
+ $('#ovHit').onmouseleave=hideTip;
+}
+function setYear(y){stopPlay();S.year=y;S.week=null;mapaAll()}
+function mapaUpdate(){lead();drawMap();drawScrub();selCard();rank()}
+function mapaAll(){$('#yearChips').innerHTML=YEARS.map(y=>`<button class="chip" data-y="${y}" aria-pressed="${y===S.year}">${y}</button>`).join('');
+ $$('#yearChips button').forEach(b=>b.onclick=()=>setYear(+b.dataset.y));mapaUpdate();yearCards()}
+
+/* ---------- vista departamentos ---------- */
+const RANGE=k=>k==='all'?[T0Y,D.sem.length-1]:k==='val'?[D.T0,D.sem.length-1]:yr(+k.slice(1));
+function departamento(){
+ const k=S.dep,c=S.cmp,[a,b]=RANGE(S.range),box=$('#dChart'),W=box.clientWidth,H=box.clientHeight,lab=W<520?72:130,m={l:lab,r:26,t:22,b:28};
+ const obs=D.p[k].slice(a,b+1),cmp=c?D.p[c].slice(a,b+1):[],pr=[];for(let t=a;t<=b;t++)pr.push(pred(k,t,S.dH,S.dMod));
+ const all=obs.concat(cmp,pr.filter(v=>v!=null)),y0=Math.max(0,Math.floor(Math.min(...all))-1),y1=Math.ceil(Math.max(...all))+1;
+ const x=t=>m.l+(t-a)*(W-m.l-m.r)/Math.max(1,b-a),y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+ const ln=(arr,st)=>{let d='',pen=false;arr.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(a+i).toFixed(1)+','+y(v).toFixed(1);pen=true});return `<path d="${d}" fill="none" ${st}/>`};
+ const one=b-a<60,yrs=[...new Set(D.sem.slice(a,b+1).map(s=>s.a))],first=yy=>D.sem.findIndex(s=>s.a===yy);
+ const xt=one?[1,13,26,39,52].map(w=>a+w-1).filter(t=>t<=b).map(t=>[t,'S'+D.sem[t].s]):yrs.map(yy=>[Math.max(a,first(yy)),yy]);
+ const hasPred=pr.some(v=>v!=null);
+ $('#dLeg').innerHTML=`<span><i class="sw" style="background:var(--acc)"></i>${corto(k)}: reportado</span>${c?`<span><i class="sw" style="background:var(--cmp)"></i>${corto(c)}</span>`:''}${hasPred?`<span><i class="sw" style="background:var(--pred)"></i>Lo que predijo ${MOD[S.dMod]} (${S.dH} sem. antes)</span>`:''}`;
+ box.innerHTML=`<svg role="img" aria-label="Serie de ${nom(k)}">
+ ${[y0,(y0+y1)/2,y1].map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${f(v,0)}</text>`).join('')}
+ <text x="${m.l-6}" y="${m.t-2}" text-anchor="end" style="font-size:12px">de cada 100</text>
+ ${xt.map(([t,l])=>`<line x1="${x(t)}" x2="${x(t)}" y1="${H-m.b}" y2="${H-m.b+5}" stroke="var(--mut)"/><text x="${x(t)}" y="${H-8}" text-anchor="${x(t)>W-60?'end':'start'}">${l}</text>`).join('')}
+ ${c?ln(cmp,'stroke="var(--cmp)" stroke-width="1.6" opacity=".9"'):''}
+ ${ln(obs,'stroke="var(--acc)" stroke-width="2.2"')}
+ ${ln(pr,'stroke="var(--pred)" stroke-width="2" stroke-dasharray="5 3"')}
+ <line id="dCur" x1="0" x2="0" y1="${m.t}" y2="${H-m.b}" stroke="#fff" stroke-width="1" opacity="0"/>
+ <rect id="dHit" x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}" fill="transparent"/></svg>
+ ${hasPred?'':'<div class="empty">Este periodo no tiene predicciones: los modelos se evaluaron en 2023–2025.</div>'}`;
+ const hit=$('#dHit'),cu=$('#dCur');hit.onmousemove=e=>{const bb=box.getBoundingClientRect(),t=Math.round(a+(e.clientX-bb.left-m.l)/(W-m.l-m.r)*(b-a));if(t<a||t>b)return;const p=pred(k,t,S.dH,S.dMod);
+  cu.setAttribute('x1',x(t));cu.setAttribute('x2',x(t));cu.setAttribute('opacity',.6);
+  showTip(e,`${wk(t)} · consultas por IRA de cada 100<br>${corto(k)}: <b>${f(D.p[k][t])}</b> reportadas${c?`<br>${corto(c)}: ${f(D.p[c][t])}`:''}<br>Predicción: ${p==null?'sin dato':f(p)}<br><span style="color:var(--mut)">${fi(D.ira[k][t])} consultas por IRA de ${fi(D.tot[k][t])}</span>`)};hit.onmouseleave=()=>{hideTip();cu.setAttribute('opacity',0)};
+ const sb=$('#dStrip'),SW=sb.clientWidth,mets=Object.keys(MET),rh=24,sx=t=>lab+(t-a)*(SW-lab-m.r)/Math.max(1,b-a);
+ const marks=mets.map((mt,i)=>{let s='';for(let t=Math.max(a,D.TA);t<=b;t++)if(alertOn(k,t,mt))s+=`<rect x="${sx(t)-1.5}" y="${i*rh+5}" width="3" height="${rh-10}" fill="var(--alert)"><title>${MET[mt]}: ${wk(t)}</title></rect>`;return s}).join('');
+ sb.innerHTML=`<svg>${mets.map((mt,i)=>`<line x1="${lab}" x2="${SW-m.r}" y1="${i*rh+rh/2}" y2="${i*rh+rh/2}" stroke="var(--rule)"/><text x="0" y="${i*rh+rh/2+4}">${W<520?MET[mt].replace('Residuo del modelo','Residuo').replace('Canal endémico','Canal'):MET[mt]}</text>`).join('')}${marks}
+ <text x="${lab}" y="${rh*5+14}">${b<D.TA?'Este periodo no tiene alertas calculadas (solo 2024 y 2025).':'Semanas con cifras por encima de lo esperado, según cada método'}</text></svg>`;
+ let se=0,n=0,sp=0;for(let t=a;t<=b;t++){const p=pred(k,t,S.dH,S.dMod);if(p!=null){se+=Math.abs(p-D.p[k][t]);sp+=Math.abs(D.p[k][t-+S.dH]-D.p[k][t]);n++}}
+ let na=0;for(let t=Math.max(a,D.TA);t<=b;t++)if(alertOn(k,t,'canal_endemico'))na++;
+ const ira=sumR(D.ira[k],a,b),tot=sumR(D.tot[k],a,b),per=S.range==='all'?per0():S.range==='val'?'2023–2025':S.range.slice(1);
+ $('#dTitle').textContent=`${nom(k)}: se reportaron ${f(100*ira/tot)} consultas por IRA de cada 100 en ${per}`;
+ $('#dSub').textContent=n?`${MOD[S.dMod]} se desvió en promedio ${f(se/n,2)} puntos de lo reportado, prediciendo ${S.dH} ${S.dH==='1'?'semana':'semanas'} antes.`:'Elige 2023, 2024 o 2025 para ver qué tan bien predice el modelo.';
+ $('#dStats').innerHTML=[[f(100*ira/tot)+' de cada 100','consultas reportadas en el periodo fueron por IRA'],[b>=D.TA?String(na):'—',na===1?'semana reportó cifras por encima de lo esperado (canal endémico)':'semanas reportaron cifras por encima de lo esperado (canal endémico)'],[n?f(se/n,2)+' puntos':'—','de error promedio del modelo frente a lo reportado'],[n?f(sp/n,2)+' puntos':'—','de error si solo se repite la semana anterior']].map(([v,s])=>`<div><b>${v}</b><span>${s}</span></div>`).join('');
+ const mxA=Math.max(...YEARS.map(yy=>annual(k,yy)));
+ $('#dyTitle').textContent=`${corto(k)} año por año`;
+ $('#dYears').innerHTML=`<thead><tr><th>Año</th><th>Por IRA de cada 100</th><th class="n">Semanas sobre lo esperado</th></tr></thead><tbody>${YEARS.map(yy=>{const v=annual(k,yy),al=alertWeeks(k,yy,'canal_endemico');return `<tr class="click${S.range==='y'+yy?' sel':''}" data-y="${yy}"><td>${yy}</td><td><div class="mbar"><i style="width:${Math.round(65*v/mxA)}%"></i><span>${f(v)}</span></div></td><td class="n">${al==null?'—':al}</td></tr>`}).join('')}</tbody>`;
+ $$('#dYears tr[data-y]').forEach(r=>r.onclick=()=>{S.range='y'+r.dataset.y;$('#dRange').value=S.range;departamento()});
+}
+
+/* ---------- vista modelo ---------- */
+function modelo(){
+ const rows=D.met.filter(r=>r.config===S.cfg&&r.bloque==='agrupado'),mods=Object.keys(MOD),H=[1,2,4];
+ const best=H.map(h=>rows.filter(r=>r.horizonte===h).sort((a,b)=>a.mae-b.mae)[0].modelo);
+ const m1=D.mej.find(r=>r.config===S.cfg&&r.bloque==='agrupado'&&r.horizonte===1);
+ // persistencia sobre las filas de RF
+ let pe=0,pr=0,n=0;D.deps.forEach(d=>{const a=D.pred[S.cfg].random_forest['1'][d.k];a.forEach((v,i)=>{if(v!=null){const t=D.T0+i;pe+=Math.abs(D.p[d.k][t-1]-D.p[d.k][t]);pr+=Math.abs(v-D.p[d.k][t]);n++}})});
+ $('#mExplain').innerHTML=`<b>Cómo se compara.</b> Se simuló estar en cada semana de 2023, 2024 y 2025, predecir lo que vendría y luego comparar con lo que se reportó. El <b>error promedio</b> dice cuánto se desvió la predicción: un error de ${f(m1.mae_ml,2)} significa que, si en una semana se reportaron ${f(5,1)} consultas por IRA de cada 100, el modelo dijo en promedio algo entre ${f(5-m1.mae_ml,1)} y ${f(5+m1.mae_ml,1)}. Se compara con dos métodos de referencia: repetir lo del año anterior (ingenuo estacional) y un modelo estadístico clásico (SARIMA).`;
+ $('#mTitle').textContent=best.every(b=>b===best[0])?`${MOD[best[0]]} tiene el menor error con 1, 2 y 4 semanas de anticipación`:'El mejor modelo cambia según la anticipación';
+ $('#mSub').textContent=`Al predecir la semana siguiente, comete ${f(m1.mejora_pct)} % menos error que ${MOD[m1.mejor_referencia]}. La meta fijada en la tesis era al menos 10 %: ${m1.cumple_criterio_10pct?'se cumple':'no se cumple'} cuando ${S.cfg==='con_2020_2021'?'se incluyen':'no se incluyen'} 2020–2021 en el entrenamiento.`;
+ const mx=Math.max(...rows.map(r=>r.mae));
+ $('#mae').innerHTML=H.map(h=>{const rs=rows.filter(r=>r.horizonte===h).sort((a,b)=>a.mae-b.mae);
+  return `<h3 style="font-size:15px;margin-top:12px">${h} ${h===1?'semana':'semanas'}</h3>`+rs.map((r,j)=>`<div class="row" style="cursor:default" title="MASE ${f(r.mase,2)}"><span class="nm" style="${j?'':'font-weight:800'}">${MOD[r.modelo]}</span><div class="bar" style="width:${100*r.mae/mx}%;background:${j?'#CBD5E1':'linear-gradient(90deg,var(--c3),var(--acc))'}"></div><b>${f(r.mae,2)}</b></div>`).join('')}).join('');
+ // importancia
+ const im=D.imp.filter(r=>r.config===S.cfg&&r.horizonte===+S.iH).sort((a,b)=>b.aumento_mae-a.aumento_mae),imx=Math.max(...im.map(r=>r.aumento_mae));
+ const GR={"Rezagos recientes": "Las últimas 4 semanas", "Medias móviles": "El promedio de las últimas semanas", "Semana epidemiológica (cíclica)": "La época del año", "Mismo periodo del año anterior": "La misma semana del año anterior", "Calendario (fin de año, Semana Santa)": "Festivos (fin de año, Semana Santa)", "Departamento": "El departamento"};
+ $('#imp').innerHTML=`<p class="cap">Modelo: ${MOD[im[0].modelo]}.</p>`+im.map(r=>`<div class="row" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);cursor:default" title="Aumento del error: ${f(Math.max(0,r.aumento_mae),2)} puntos"><span>${GR[r.grupo]||r.grupo}</span><div class="bar" style="width:${Math.max(1,100*Math.max(0,r.aumento_mae)/imx)}%"></div></div>`).join('');
+ // mejora
+ const mj=D.mej.filter(r=>r.config===S.cfg).sort((a,b)=>(a.bloque+'').localeCompare(b.bloque+'')||a.horizonte-b.horizonte);
+ const ag=D.mej.filter(r=>r.config===S.cfg&&r.bloque==='agrupado').sort((a,b)=>a.horizonte-b.horizonte);
+ $('#verdict').innerHTML=ag.map(r=>`<div><span>Predicción ${r.horizonte} ${r.horizonte===1?'semana':'semanas'} antes</span><b>${f(r.mejora_pct)} % menos error</b><small>Frente a ${MOD[r.mejor_referencia]} · ${r.horizonte===1?(r.cumple_criterio_10pct?'<span class="si">Cumple la meta</span>':'<span class="no2">No alcanza la meta del 10 %</span>'):'(la meta se definió para 1 semana)'}</small></div>`).join('');
+ $('#mej').innerHTML=`<thead><tr><th>Año</th><th class="n">Semanas antes</th><th>Comparado con</th><th class="n">Menos error</th></tr></thead><tbody>${mj.filter(r=>r.bloque!=='agrupado').map(r=>`<tr><td>${r.bloque}</td><td class="n">${r.horizonte}</td><td>${MOD[r.mejor_referencia]}${r.referencias_disponibles==='ingenuo_estacional'?' *':''}</td><td class="n ${r.mejora_pct>=10?'ok':''}">${f(r.mejora_pct)} %</td></tr>`).join('')}</tbody>`;
+ // concordancia
+ const cc=D.conc.filter(r=>r.config===S.cfg&&(r.metodo_a==='residuo_modelo'||r.metodo_b==='residuo_modelo'||r.metodo_a==='canal_endemico'));
+ const kk=cc.map(r=>r.kappa).filter(v=>v!=null),kmin=Math.min(...kk),kmax=Math.max(...kk);
+ $('#concText').innerHTML=`Poco. Entre 2024 y 2025, los métodos marcaron cantidades muy distintas de semanas por encima de lo esperado y coincidieron poco (kappa entre ${f(kmin,2)} y ${f(kmax,2)}, donde 1 sería total). Por eso el tablero deja elegir el método y no presenta ninguno como la verdad.`;
+ $('#conc').innerHTML=`<thead><tr><th>Método A</th><th>Método B</th><th class="n">Alertas A</th><th class="n">Alertas B</th><th class="n">Kappa</th></tr></thead><tbody>${cc.map(r=>`<tr><td>${MET[r.metodo_a]}</td><td>${MET[r.metodo_b]}</td><td class="n">${r.alertas_a}</td><td class="n">${r.alertas_b}</td><td class="n">${f(r.kappa,2)}</td></tr>`).join('')}</tbody>`;
+ const star=mj.some(r=>r.referencias_disponibles==='ingenuo_estacional');
+ $('#mNote').innerHTML=`<b>Para leer con cuidado.</b> Si solo se repite el valor de la semana anterior, el error promedio es ${f(pe/n,2)} puntos; Random Forest logra ${f(pr/n,2)}. Es decir, mejora apenas ${f(100*(pe-pr)/pe)} % sobre esa regla tan simple: lo que más ayuda a predecir es lo reportado en las semanas recientes.${star?' * En 2023 sin 2020–2021 SARIMA no se puede estimar (solo hay una temporada de datos) y la comparación es solo contra el ingenuo estacional; esa mejora no debe leerse como un logro del modelo.':''} Son resultados de validación con parámetros provisionales.`;
+}
+
+
+
+/* ---------- vista comparar ---------- */
+const C={scale:'comun',mode:'anios',terr:'NAC',years:[2022,2023,2024,2025],ref:2025,cy:2025,cview:'semanas',deps:['GUAJIRA','CORDOBA','BOGOTA','ANTIOQUIA'],cref:'NAC',ya:2024,yb:2025};
+const tName=k=>k==='NAC'?'Colombia':corto(k);
+const tSer=k=>k==='NAC'?D.pnat:D.p[k];
+const tAnn=(k,y)=>k==='NAC'?annualNat(y):annual(k,y);
+const sgn=x=>{const r=Math.round(x*10)/10;return (r>0?'+':r<0?'−':'±')+f(Math.abs(x))};
+const semN=n=>n===1?'1 semana':`${n} semanas`;
+const terrOpts=sel=>`<option value="NAC"${sel==='NAC'?' selected':''}>Colombia (total nacional)</option>`+[...D.deps].sort((a,b)=>a.nom.localeCompare(b.nom,'es')).map(d=>`<option value="${d.k}"${sel===d.k?' selected':''}>${d.nom}</option>`).join('');
+function mini(box,ser,ref,yr0,yr1,xl,refName,serName){
+ const W=box.clientWidth,H=box.clientHeight,m={l:28,r:8,t:8,b:18},n=Math.max(ser.length,ref?ref.length:0);
+ const x=i=>m.l+i*(W-m.l-m.r)/Math.max(1,n-1),y=v=>H-m.b-(v-yr0)/(yr1-yr0)*(H-m.t-m.b);
+ const ln=(a,st)=>{let d='',p=false;a.forEach((v,i)=>{if(v==null){p=false;return}d+=(p?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1);p=true});return `<path d="${d}" fill="none" ${st}/>`};
+ const tk=xl.ticks||[];
+ box.innerHTML=`<svg>${[yr0,(yr0+yr1)/2,yr1].map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l-4}" y="${y(v)+4}" text-anchor="end">${f(v,0)}</text>`).join('')}
+ ${tk.map(([i,l],j)=>`<text x="${x(i)}" y="${H-3}" text-anchor="${j===0?'start':j===tk.length-1?'end':'middle'}">${l}</text>`).join('')}
+ ${ref?ln(ref,'stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"'):''}${ln(ser,'stroke="var(--acc)" stroke-width="2.2"')}
+ <line class="cu" x1="0" x2="0" y1="${m.t}" y2="${H-m.b}" stroke="#fff" opacity="0"/><rect x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}" fill="transparent"/></svg>`;
+ const hit=box.querySelector('rect'),cu=box.querySelector('.cu');
+ hit.onmousemove=e=>{const b=box.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((e.clientX-b.left-m.l)/(W-m.l-m.r)*(n-1))));cu.setAttribute('x1',x(i));cu.setAttribute('x2',x(i));cu.setAttribute('opacity',.5);
+  showTip(e,`<b>${xl.name(i)}</b> · consultas por IRA de cada 100<br>${serName}: <b>${f(ser[i])}</b>${ref?`<br>${refName}: ${f(ref[i])}`:''}`)};
+ hit.onmouseleave=()=>{hideTip();cu.setAttribute('opacity',0)};
+}
+const WTICKS=[[0,'Ene'],[12,'Abr'],[25,'Jul'],[38,'Oct'],[51,'Dic']];
+function wkYear(k,y){const [a,b]=yr(y);return tSer(k).slice(a,b+1)}
+function cControls(){
+ const c=$('#cCtrl'),yrChips=arr=>YEARS.map(y=>`<button class="chip" data-y="${y}" aria-pressed="${arr.includes(y)}">${y}</button>`).join('');
+ if(C.mode==='anios'){
+  c.innerHTML=`<div class="fl">
+   <div class="f"><label for="cTerr">1. Territorio</label><select id="cTerr">${terrOpts(C.terr)}</select></div>
+   <div class="f" style="grid-column:span 2"><span style="font-size:14px;font-weight:600">2. Años a comparar</span><div class="picks" id="cYears">${yrChips(C.years)}<button class="chip" id="cAll">Todos</button></div><small>Toca para agregar o quitar años.</small></div>
+   <div class="f"><label for="cRef">3. Comparar contra</label><select id="cRef">${YEARS.map(y=>`<option value="${y}"${y===C.ref?' selected':''}>${y}</option>`).join('')}</select><small>Va en gris punteado en cada panel.</small></div></div>`;
+  $('#cTerr').onchange=e=>{C.terr=e.target.value;compare()};$('#cRef').onchange=e=>{C.ref=+e.target.value;compare()};
+  $$('#cYears button[data-y]').forEach(b=>b.onclick=()=>{const y=+b.dataset.y;C.years=C.years.includes(y)?C.years.filter(v=>v!==y):[...C.years,y].sort();compare()});
+  $('#cAll').onclick=()=>{C.years=[...YEARS];compare()};
+ }else if(C.mode==='deptos'){
+  c.innerHTML=`<div class="fl">
+   <div class="f"><label for="cY">1. Periodo</label><select id="cY">${YEARS.map(y=>`<option value="${y}"${C.cview==='semanas'&&y===C.cy?' selected':''}>${y}, semana a semana</option>`).join('')}<option value="anual"${C.cview==='anual'?' selected':''}>${per0()}, año por año</option></select></div>
+   <div class="f" style="grid-column:span 2"><label for="cAdd">2. Departamentos (hasta 8)</label><div class="picks" id="cDeps">${C.deps.map(k=>`<span class="pk">${corto(k)}<button data-k="${k}" aria-label="Quitar ${nom(k)}">×</button></span>`).join('')}<select id="cAdd" style="min-height:36px;font-size:14px"><option value="">+ Agregar…</option>${[...D.deps].filter(d=>!C.deps.includes(d.k)).sort((a,b)=>a.nom.localeCompare(b.nom,'es')).map(d=>`<option value="${d.k}">${d.nom}</option>`).join('')}</select></div>
+    <div class="picks" style="margin-top:4px"><button class="chip" id="cTop">5 más altos</button><button class="chip" id="cLow">5 más bajos</button><button class="chip" id="cClr">Quitar todos</button></div></div>
+   <div class="f"><label for="cCref">3. Comparar contra</label><select id="cCref">${terrOpts(C.cref)}</select><small>Va en gris punteado en cada panel.</small></div></div>`;
+  $('#cY').onchange=e=>{if(e.target.value==='anual')C.cview='anual';else{C.cview='semanas';C.cy=+e.target.value}compare()};
+  $('#cAdd').onchange=e=>{if(e.target.value&&C.deps.length<8)C.deps=[...C.deps,e.target.value];compare()};
+  $$('#cDeps .pk button').forEach(b=>b.onclick=()=>{C.deps=C.deps.filter(k=>k!==b.dataset.k);compare()});
+  const rk=()=>D.deps.map(d=>[d.k,C.cview==='anual'?100*sumR(D.ira[d.k],T0Y,D.sem.length-1)/sumR(D.tot[d.k],T0Y,D.sem.length-1):annual(d.k,C.cy)]).sort((a,b)=>b[1]-a[1]);
+  $('#cTop').onclick=()=>{C.deps=rk().slice(0,5).map(r=>r[0]);compare()};$('#cLow').onclick=()=>{C.deps=rk().slice(-5).map(r=>r[0]);compare()};$('#cClr').onclick=()=>{C.deps=[];compare()};
+  $('#cCref').onchange=e=>{C.cref=e.target.value;compare()};
+ }else{
+  const o=v=>YEARS.map(y=>`<option value="${y}"${y===v?' selected':''}>${y}</option>`).join('');
+  c.innerHTML=`<div class="fl"><div class="f"><label for="cA">1. Desde el año</label><select id="cA">${o(C.ya)}</select></div><div class="f"><label for="cB">2. Hasta el año</label><select id="cB">${o(C.yb)}</select></div>
+   <div class="f" style="grid-column:span 2"><small style="margin-top:28px">Se compara, para cada departamento, cuántas de cada 100 consultas reportadas fueron por IRA en cada año. Naranja = subió; azul = bajó.</small></div></div>`;
+  $('#cA').onchange=e=>{C.ya=+e.target.value;compare()};$('#cB').onchange=e=>{C.yb=+e.target.value;compare()};
+ }
+}
+function smGrid(items,yr0,yr1,big){
+ const scaleCtl=`<div class="seg" role="group" aria-label="Escala" style="margin-top:12px"><button class="chip" data-s="comun" aria-pressed="${C.scale==='comun'}">Misma escala para todos</button><button class="chip" data-s="propia" aria-pressed="${C.scale==='propia'}">Escala propia de cada panel</button></div>`;
+ $('#cOut').innerHTML=scaleCtl+`<div class="sm">${items.map((it,i)=>`<div class="smp${big?' big':''}"><div class="ch"><h4>${it.title}</h4><span class="sv">${f(it.value,it.dec||1)}<small style="font-size:12px;color:var(--mut);font-weight:400"> de cada 100</small></span></div><div class="sd ${it.delta>0?'pos':it.delta<0?'neg':''}">${it.sub}</div><div class="fig" id="sm${i}"></div></div>`).join('')}</div>
+ <div class="mleg"><span><i class="sw" style="background:var(--acc)"></i>Serie del panel</span><span><i class="sw" style="background:repeating-linear-gradient(90deg,#64748B 0 4px,transparent 4px 7px)"></i>Referencia</span><span>Consultas por IRA de cada 100 consultas reportadas</span></div>`;
+ items.forEach((it,i)=>{let a=yr0,b=yr1;if(C.scale==='propia'){const v=it.ser.concat(it.ref||[]).filter(q=>q!=null);a=Math.floor(Math.min(...v));b=Math.ceil(Math.max(...v));if(b===a)b=a+1}mini($('#sm'+i),it.ser,it.ref,a,b,it.xl,it.refName,it.title)});
+ $$('#cOut .seg button[data-s]').forEach(bt=>bt.onclick=()=>{C.scale=bt.dataset.s;compare()});
+}
+function compare(){
+ $$('#cModes .mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===C.mode));cControls();
+ const ins=$('#cInsight');
+ if(C.mode==='anios'){
+  if(!C.years.length){ins.textContent='Elige al menos un año para comparar.';$('#cOut').innerHTML='';return}
+  const ref=wkYear(C.terr,C.ref),ra=tAnn(C.terr,C.ref),sel=C.years.filter(y=>y!==C.ref).length?C.years.filter(y=>y!==C.ref):C.years;
+  const all=sel.flatMap(y=>wkYear(C.terr,y)).concat(ref),y0=Math.floor(Math.min(...all)),y1=Math.ceil(Math.max(...all));
+  const items=sel.map(y=>{const s=wkYear(C.terr,y),v=tAnn(C.terr,y),d=v-ra;let pk=0;s.forEach((q,i)=>{if(q>s[pk])pk=i});const above=s.filter((q,i)=>ref[i]!=null&&q>ref[i]).length;
+   return {title:`${y}${y<=2021?' (pandemia)':''}`,value:v,delta:y===C.ref?0:d,sub:y===C.ref?'Año de referencia':`${sgn(d)} frente a ${C.ref} · pico en la semana ${pk+1} (${f(s[pk])} de cada 100) · ${semN(above)} por encima de ${C.ref}`,ser:s,ref:y===C.ref?null:ref,refName:String(C.ref),xl:{ticks:WTICKS,name:i=>`Semana ${i+1}`}}});
+  const vals=C.years.map(y=>[y,tAnn(C.terr,y)]).sort((a,b)=>b[1]-a[1]);
+  ins.innerHTML=`En ${tName(C.terr)}, de los años elegidos, el más alto fue <b>${vals[0][0]}</b>, con ${f(vals[0][1])} de cada 100 consultas reportadas por IRA, y el más bajo <b>${vals[vals.length-1][0]}</b>, con ${f(vals[vals.length-1][1])} de cada 100.`;
+  smGrid(items,y0,y1,items.length<=2);
+ }else if(C.mode==='deptos'){
+  if(!C.deps.length){ins.textContent='Agrega al menos un departamento para comparar.';$('#cOut').innerHTML='';return}
+  const anual=C.cview==='anual',get=k=>anual?YEARS.map(y=>tAnn(k,y)):wkYear(k,C.cy),valOf=k=>anual?100*(k==='NAC'?sumR(D.inat,T0Y,D.sem.length-1)/sumR(D.tnat,T0Y,D.sem.length-1):sumR(D.ira[k],T0Y,D.sem.length-1)/sumR(D.tot[k],T0Y,D.sem.length-1)):tAnn(k,C.cy);
+  const ref=get(C.cref),rv=valOf(C.cref),all=C.deps.flatMap(get).concat(ref),y0=Math.floor(Math.min(...all)),y1=Math.ceil(Math.max(...all));
+  const xl=anual?{ticks:YEARS.map((y,i)=>[i,y]),name:i=>YEARS[i]}:{ticks:WTICKS,name:i=>`Semana ${i+1} de ${C.cy}`};
+  const items=C.deps.map(k=>{const v=valOf(k),d=v-rv,al=anual?null:alertWeeks(k,C.cy,S.met);return {title:corto(k),value:v,delta:d,sub:`${sgn(d)} frente a ${tName(C.cref)}${al==null?'':` · ${semN(al)} por encima de lo esperado`}`,ser:get(k),ref:k===C.cref?null:ref,refName:tName(C.cref),xl}});
+  const srt=[...items].sort((a,b)=>b.value-a.value);
+  ins.innerHTML=`En ${anual?per0():C.cy}, de los departamentos elegidos, <b>${srt[0].title}</b> reportó la cifra más alta (${f(srt[0].value)} de cada 100 consultas por IRA) y <b>${srt[srt.length-1].title}</b> la más baja (${f(srt[srt.length-1].value)} de cada 100). ${tName(C.cref)} reportó ${f(rv)} de cada 100.`;
+  smGrid(items,y0,y1,items.length<=2);
+ }else{
+  const rows=D.deps.map(d=>({k:d.k,a:annual(d.k,C.ya),b:annual(d.k,C.yb)})).map(r=>({...r,d:r.b-r.a})).sort((a,b)=>b.d-a.d),mx=Math.max(...rows.map(r=>Math.abs(r.d)),.1);
+  const na=annualNat(C.ya),nb=annualNat(C.yb),up=rows.filter(r=>r.d>=0.05).length,dn=rows.filter(r=>r.d<=-0.05).length;
+  ins.innerHTML=C.ya===C.yb?'Elige dos años distintos.':`En Colombia, las consultas por IRA reportadas pasaron de ${f(na)} a ${f(nb)} de cada 100 entre ${C.ya} y ${C.yb} (<b>${sgn(nb-na)}</b>). En <b>${up}</b> departamentos la cifra subió y en <b>${dn}</b> bajó. El mayor aumento se reportó en ${corto(rows[0].k)} (${sgn(rows[0].d)}) y la mayor baja en ${corto(rows[rows.length-1].k)} (${sgn(rows[rows.length-1].d)}).`;
+  const DIV=d=>d>1?'#C2410C':d>0.25?'#F2A882':d<-1?'#1D4ED8':d<-0.25?'#93B4F0':'#E2E8F0';
+  $('#cOut').innerHTML=`<div class="grid"><div class="panel"><h3>Cambio por departamento (${C.ya} → ${C.yb})</h3><p class="cap">Diferencia en consultas por IRA de cada 100 consultas reportadas. Toca una fila para ver el departamento.</p>
+   <div style="margin-top:8px">${rows.map(r=>`<div class="diff" data-k="${r.k}" title="${f(r.a)} de cada 100 en ${C.ya} → ${f(r.b)} en ${C.yb}" style="cursor:pointer"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${corto(r.k)}</span><div class="track"><i style="${r.d>=0?`left:50%;width:${50*r.d/mx}%;background:#C2410C`:`right:50%;width:${50*-r.d/mx}%;background:#1D4ED8`}"></i></div><b class="${r.d>=0.05?'pos':r.d<=-0.05?'neg':''}">${sgn(r.d)}</b></div>`).join('')}</div></div>
+   <div class="panel"><h3>Dónde cambió</h3><div class="fig" id="cMap" style="min-height:420px"></div>
+   <div class="legend">${[['Bajó más de 1','#1D4ED8'],['Bajó','#93B4F0'],['Casi igual','#E2E8F0'],['Subió','#F2A882'],['Subió más de 1','#C2410C']].map(([l,c])=>`<span><i style="display:inline-block;width:14px;height:10px;border-radius:2px;background:${c};margin-right:5px"></i>${l}</span>`).join('')}</div></div></div>`;
+  $$('#cOut .diff').forEach(r=>r.onclick=()=>{S.dep=r.dataset.k;S.range='y'+C.yb;location.hash='departamentos'});
+  const box=$('#cMap'),W=box.clientWidth,H=box.clientHeight,[x0,x1,y0,y1]=G.b,sc=Math.min((W-10)/(x1-x0),(H-10)/(y1-y0)),ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2;
+  const dm=Object.fromEntries(rows.map(r=>[r.k,r]));
+  box.innerHTML=`<svg>${G.main.map(k=>`<path data-k="${k}" d="${pathOf(k,x=>ox+(x-x0)*sc,y=>oy+(y-y0)*sc)}" fill="${DIV(dm[k].d)}" stroke="#FFFFFF" stroke-width=".8"/>`).join('')}</svg>`;
+  box.querySelectorAll('path').forEach(p=>{const r=dm[p.dataset.k];p.onmousemove=e=>showTip(e,`<b>${nom(r.k)}</b><br>Consultas por IRA de cada 100:<br>${C.ya}: ${f(r.a)} → ${C.yb}: ${f(r.b)} (${sgn(r.d)})`);p.onmouseleave=hideTip});
+ }
+}
+
+/* ---------- recorrido guiado ---------- */
+const TOUR=[
+ ['#gfil','1. Filtros','Aquí eliges el año, el método con el que se marcan las alertas y la versión de los modelos. Todo el tablero responde a estos filtros. Los botones «?» explican cada uno.'],
+ ['#mapCard','2. El mapa','Cada departamento se colorea según las consultas por IRA de cada 100 que reportó: más oscuro = cifra más alta. El borde rojo marca cifras por encima de lo esperado. Puedes cambiar a relieve 3D y girarlo.'],
+ ['#timeBox','3. La línea de tiempo','La curva muestra la cifra nacional reportada semana a semana. Tócala para ver esa semana o pulsa «Ver semana a semana» para ver cómo cambia a lo largo del año.'],
+ ['#selCard','4. La ficha','Al tocar un departamento aparece aquí la cifra que reportó, si subió o bajó, sus alertas y su curva con la predicción del modelo. Desde aquí abres su análisis completo.'],
+ ['.tabs','5. Otras vistas','En «Departamentos» comparas dos territorios; en «Modelos» ves qué tan bien predicen; en «Cómo se hizo», los datos y los métodos explicados.']];
+let ti=-1;
+function tour(i){$('#tourHl')?.remove();$('#tourBox')?.remove();ti=i;if(i<0||i>=TOUR.length){try{localStorage.setItem('tableroIRA5tour','1')}catch(e){}return}
+ if(S.view!=='mapa'){location.hash='mapa'}
+ const [sel,h,t]=TOUR[i],el=$(sel);el.scrollIntoView({block:'center'});
+ setTimeout(()=>{const r=el.getBoundingClientRect(),hl=document.createElement('div');hl.id='tourHl';Object.assign(hl.style,{left:r.left-6+'px',top:r.top-6+'px',width:r.width+12+'px',height:r.height+12+'px'});document.body.appendChild(hl);
+  const bx=document.createElement('div');bx.id='tourBox';bx.setAttribute('role','dialog');bx.innerHTML=`<h3>${h}</h3><p style="color:var(--ink2);font-size:15px">${t}</p><div class="tb"><span class="hint">${i+1} de ${TOUR.length}</span><span style="display:flex;gap:6px"><button id="tSkip">Cerrar</button>${i?'<button id="tPrev">Atrás</button>':''}<button id="tNext" aria-pressed="true">${i===TOUR.length-1?'Listo':'Siguiente'}</button></span></div>`;document.body.appendChild(bx);
+  const below=r.bottom+bx.offsetHeight+20<innerHeight;bx.style.top=(below?Math.min(r.bottom+14,innerHeight-bx.offsetHeight-10):Math.max(10,r.top-bx.offsetHeight-14))+'px';bx.style.left=Math.max(16,Math.min(r.left,innerWidth-bx.offsetWidth-16))+'px';
+  $('#tNext').onclick=()=>tour(i+1);$('#tSkip').onclick=()=>tour(99);if(i)$('#tPrev').onclick=()=>tour(i-1);$('#tNext').focus()},350)}
+addEventListener('keydown',e=>{if(ti>=0&&ti<TOUR.length&&e.key==='Escape')tour(99)});
+
+/* ---------- enrutamiento ---------- */
+const VIEWS=['mapa','departamentos','comparar','modelos','metodologia'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'mapa';S.view=v;stopPlay();
+ $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
+ $('#fgYear').style.display=v==='mapa'?'':'none';$('#gfil').style.display=v==='metodologia'?'none':'';render()}
+function render(){applyCfg();$$('#cfgSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.cfg));
+ if(S.view==='mapa')mapaAll();if(S.view==='departamentos'){$('#dSel').value=S.dep;$('#dCmp').value=S.cmp;$('#dRange').value=S.range;departamento()}if(S.view==='modelos')modelo();if(S.view==='comparar'){window._cw=innerWidth;compare()}}
+function init(){
+ geoPrep();
+ $('#ramp').innerHTML=RAMP.map((c,i)=>`<span><i style="background:${c}"></i>${RLAB[i]}</span>`).join('');
+ $('#met').innerHTML=Object.entries(MET).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('#met').value=S.met;
+ const ds=[...D.deps].sort((a,b)=>a.nom.localeCompare(b.nom,'es'));
+ $('#dSel').innerHTML=ds.map(d=>`<option value="${d.k}">${d.nom}</option>`).join('');
+ $('#dCmp').innerHTML='<option value="">Ninguno</option>'+ds.map(d=>`<option value="${d.k}">${d.nom}</option>`).join('');
+ $('#dMod').innerHTML=Object.entries(MOD).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('#dMod').value=S.dMod;$('#dH').value=S.dH;
+ $$('#dim button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.d===S.dim);b.onclick=()=>{S.dim=b.dataset.d;save();$$('#dim button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#map').innerHTML='';drawMap()}});
+ $('#met').onchange=e=>{S.met=e.target.value;save();render()};
+ $$('#cfgSeg button').forEach(b=>b.onclick=()=>{S.cfg=b.dataset.c;save();render()});
+ $('#play').onclick=togglePlay;$('#whole').onclick=()=>{stopPlay();S.week=null;mapaUpdate()};
+ const sc=$('#scrub');let dn=false;
+ sc.addEventListener('pointerdown',e=>{dn=true;stopPlay();sc.setPointerCapture(e.pointerId);setWeek(sc._x(e))});
+ sc.addEventListener('pointermove',e=>{if(dn)setWeek(sc._x(e))});sc.addEventListener('pointerup',()=>dn=false);
+ sc.addEventListener('keydown',e=>{const [a,b]=yr(S.year);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();stopPlay();let t=S.week==null?(e.key==='ArrowRight'?a:b):S.week+(e.key==='ArrowRight'?1:-1);setWeek(Math.max(a,Math.min(b,t)))}});
+ $('#q').oninput=rank;
+ $('#dSel').onchange=e=>{S.dep=e.target.value;departamento()};$('#dCmp').onchange=e=>{S.cmp=e.target.value;departamento()};
+ $('#dMod').onchange=e=>{S.dMod=e.target.value;departamento()};$('#dH').onchange=e=>{S.dH=e.target.value;departamento()};$('#dRange').onchange=e=>{S.range=e.target.value;departamento()};
+ $('#iH').onchange=e=>{S.iH=e.target.value;modelo()};
+ $('#tourBtn').onclick=()=>tour(0);
+ $$('#cModes .mode').forEach(b=>b.onclick=()=>{C.mode=b.dataset.m;compare()});
+ addEventListener('hashchange',()=>{route();scrollTo({top:0})});
+ const ro=new ResizeObserver(()=>{if(S.view==='mapa'){drawMap();drawScrub();selCard()}if(S.view==='departamentos')departamento();if(S.view==='comparar'&&innerWidth!==window._cw){window._cw=innerWidth;compare()}});
+ ['#map','#scrub','#dChart','#cCtrl'].forEach(s=>ro.observe($(s)));
+ route();
+ let seen=false;try{seen=!!localStorage.getItem('tableroIRA5tour')}catch(e){}
+ if(!seen&&S.view==='mapa')setTimeout(()=>tour(0),900);
+}
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;init()}).catch(e=>{$('#lead').textContent='No se pudieron cargar los datos del tablero ('+e.message+').'});
+}
+</script>
+</body>
+</html>

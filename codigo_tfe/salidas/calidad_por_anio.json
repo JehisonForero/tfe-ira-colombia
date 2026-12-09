@@ -1,0 +1,214 @@
+{
+ "2020": {
+  "pii_cols_descartadas": [
+   "cargo",
+   "correo",
+   "diligencia",
+   "telefono"
+  ],
+  "filas": 215729,
+  "columnas": 80,
+  "anios_en_col_año": [
+   2020
+  ],
+  "semana_min": 1,
+  "semana_max": 53,
+  "n_semanas": 53,
+  "departamentos": 37,
+  "sedes": 6019,
+  "nulos_clave": {
+   "semana": 0,
+   "tot_iraext": 0,
+   "tot_exturg": 0,
+   "ndep_notif": 0,
+   "cod_pre": 0,
+   "cod_sub": 0
+  },
+  "total_cero": 2491,
+  "ira_mayor_total": 0,
+  "valores_negativos": 0,
+  "duplicados_filas": 586,
+  "duplicados_claves": 291,
+  "duplicados_con_ira_distinta": 33,
+  "duplicados_con_total_distinto": 32,
+  "suma_por_edad_coincide_ira": 1.0,
+  "suma_por_edad_coincide_total": 1.0,
+  "ira_total_bruto": 4307317,
+  "consultas_total_bruto": 104463830
+ },
+ "2021": {
+  "pii_cols_descartadas": [
+   "cargo",
+   "correo",
+   "diligencia",
+   "telefono"
+  ],
+  "filas": 219207,
+  "columnas": 80,
+  "anios_en_col_año": [
+   2021
+  ],
+  "semana_min": 1,
+  "semana_max": 53,
+  "n_semanas": 53,
+  "departamentos": 36,
+  "sedes": 5703,
+  "nulos_clave": {
+   "semana": 0,
+   "tot_iraext": 0,
+   "tot_exturg": 0,
+   "ndep_notif": 146,
+   "cod_pre": 0,
+   "cod_sub": 0
+  },
+  "total_cero": 2799,
+  "ira_mayor_total": 0,
+  "valores_negativos": 0,
+  "duplicados_filas": 1028,
+  "duplicados_claves": 512,
+  "duplicados_con_ira_distinta": 53,
+  "duplicados_con_total_distinto": 29,
+  "suma_por_edad_coincide_ira": 1.0,
+  "suma_por_edad_coincide_total": 1.0,
+  "ira_total_bruto": 5150218,
+  "consultas_total_bruto": 132864845
+ },
+ "2022": {
+  "pii_cols_descartadas": [
+   "cargo",
+   "correo",
+   "diligencia",
+   "telefono"
+  ],
+  "filas": 235738,
+  "columnas": 79,
+  "anios_en_col_año": [
+   2022
+  ],
+  "semana_min": 1,
+  "semana_max": 52,
+  "n_semanas": 52,
+  "departamentos": 33,
+  "sedes": 5984,
+  "nulos_clave": {
+   "semana": 0,
+   "tot_iraext": 0,
+   "tot_exturg": 0,
+   "ndep_notif": 0,
+   "cod_pre": 0,
+   "cod_sub": 0
+  },
+  "total_cero": 3165,
+  "ira_mayor_total": 0,
+  "valores_negativos": 0,
+  "duplicados_filas": 776,
+  "duplicados_claves": 386,
+  "duplicados_con_ira_distinta": 19,
+  "duplicados_con_total_distinto": 24,
+  "suma_por_edad_coincide_ira": 0.9999024340581493,
+  "suma_por_edad_coincide_total": 1.0,
+  "ira_total_bruto": 7810686,
+  "consultas_total_bruto": 153859976
+ },
+ "2023": {
+  "pii_cols_descartadas": [],
+  "filas": 250021,
+  "columnas": 78,
+  "anios_en_col_año": [
+   2023
+  ],
+  "semana_min": 1,
+  "semana_max": 52,
+  "n_semanas": 52,
+  "departamentos": 38,
+  "sedes": 6108,
+  "nulos_clave": {
+   "semana": 0,
+   "tot_iraext": 0,
+   "tot_exturg": 0,
+   "ndep_notif": 0,
+   "cod_pre": 0,
+   "cod_sub": 0
+  },
+  "total_cero": 3077,
+  "ira_mayor_total": 0,
+  "valores_negativos": 0,
+  "duplicados_filas": 391,
+  "duplicados_claves": 195,
+  "duplicados_con_ira_distinta": 23,
+  "duplicados_con_total_distinto": 27,
+  "suma_por_edad_coincide_ira": 1.0,
+  "suma_por_edad_coincide_total": 1.0,
+  "ira_total_bruto": 7340361,
+  "consultas_total_bruto": 165950296
+ },
+ "2024": {
+  "pii_cols_descartadas": [],
+  "filas": 258596,
+  "columnas": 80,
+  "anios_en_col_año": [
+   2024
+  ],
+  "semana_min": 1,
+  "semana_max": 52,
+  "n_semanas": 52,
+  "departamentos": 33,
+  "sedes": 6096,
+  "nulos_clave": {
+   "semana": 0,
+   "tot_iraext": 0,
+   "tot_exturg": 0,
+   "ndep_notif": 0,
+   "cod_pre": 0,
+   "cod_sub": 0
+  },
+  "total_cero": 2768,
+  "ira_mayor_total": 1,
+  "valores_negativos": 0,
+  "duplicados_filas": 75,
+  "duplicados_claves": 37,
+  "duplicados_con_ira_distinta": 15,
+  "duplicados_con_total_distinto": 17,
+  "suma_por_edad_coincide_ira": 1.0,
+  "suma_por_edad_coincide_total": 1.0,
+  "ira_total_bruto": 7126197,
+  "consultas_total_bruto": 172575352
+ },
+ "2025": {
+  "pii_cols_descartadas": [
+   "cargo",
+   "correo",
+   "diligencia",
+   "telefono"
+  ],
+  "filas": 264682,
+  "columnas": 79,
+  "anios_en_col_año": [
+   2025
+  ],
+  "semana_min": 1,
+  "semana_max": 53,
+  "n_semanas": 53,
+  "departamentos": 33,
+  "sedes": 6207,
+  "nulos_clave": {
+   "semana": 0,
+   "tot_iraext": 0,
+   "tot_exturg": 0,
+   "ndep_notif": 0,
+   "cod_pre": 0,
+   "cod_sub": 0
+  },
+  "total_cero": 3072,
+  "ira_mayor_total": 0,
+  "valores_negativos": 0,
+  "duplicados_filas": 296,
+  "duplicados_claves": 106,
+  "duplicados_con_ira_distinta": 25,
+  "duplicados_con_total_distinto": 26,
+  "suma_por_edad_coincide_ira": 1.0,
+  "suma_por_edad_coincide_total": 1.0,
+  "ira_total_bruto": 7149821,
+  "consultas_total_bruto": 182491492
+ }
+}
