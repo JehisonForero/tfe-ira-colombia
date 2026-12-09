@@ -1,9 +1,0 @@
-pandas
-numpy
-matplotlib
-openpyxl
-scikit-learn
-statsmodels
-pyarrow
-joblib
-pytest
