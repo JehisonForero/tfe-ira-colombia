@@ -1,7 +1,7 @@
 # Código del TFE: pipeline de datos, validación de modelos y alertas (evento 995 de SIVIGILA, 2020-2025)
 
 Etapas 1 a 4: análisis exploratorio y de calidad (cifras y Figuras 2 y 3 del Capítulo 5).
-Etapas 5 a 9: variables sin fuga de información, validación de origen móvil, métricas, alertas y exportación a Parquet para Power BI.
+Etapas 5 a 9: variables sin fuga de información, validación de origen móvil, métricas, alertas y exportación a tablas Parquet versionadas.
 Los resultados de validación usan reglas y parámetros PROVISIONALES (ver `config.py`); no son desempeño en producción.
 
 ## Contenido
@@ -16,7 +16,7 @@ Los resultados de validación usan reglas y parámetros PROVISIONALES (ver `conf
 | `06_validacion.py` | Validación de origen móvil: ingenuo estacional, SARIMA, Random Forest y Gradient Boosting, con y sin 2020-2021 |
 | `07_evaluacion.py` | MAE, RMSE, MASE, mejora frente a la mejor referencia e importancia de variables |
 | `08_anomalias.py` | Alertas por residuo del modelo, canal endémico, EARS C1/C2 y CUSUM; concordancia entre métodos |
-| `09_exportar_powerbi.py` | Tablas Parquet versionadas (modelo en estrella) y manifiesto |
+| `09_exportar_parquet.py` | Tablas Parquet versionadas (modelo en estrella) y manifiesto |
 | `10_datos_tablero.py` | Genera `tablero/data.json` para el tablero web |
 | `11_contrastes.py` | Persistencia, contrastes tipo Diebold-Mariano, MAE por departamento y comparación 2024-2025 |
 | `12_figuras_resultados.py` | Figuras 9, 10 y 11 del Capítulo 6 |
@@ -68,6 +68,6 @@ Estas reglas siguen siendo provisionales hasta validarlas con el diccionario de 
 - **Datos consolidados:** no se modela el retraso real de notificación.
 - **Plausibilidad con IRAG Inusitado (evento 348):** pendiente; los archivos de ese evento no están en la carpeta de datos.
 
-## Salidas para Power BI
+## Tablas Parquet versionadas
 `salidas/parquet/actual/` contiene la versión más reciente; cada ejecución de la etapa 9 crea una carpeta en `salidas/parquet/versiones/` con su `manifiesto.json` (hash de la entrada, parámetros y filas por tabla).
 Relaciones: `hecho_*[cod_dep]` con `dim_departamento[cod_dep]` y `hecho_*[t]` con `dim_semana[t]`.
